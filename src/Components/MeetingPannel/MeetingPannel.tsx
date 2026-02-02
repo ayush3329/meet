@@ -165,7 +165,6 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
   };
 
   const handleTurnOffMic = async () => {
-    // Fix This function, same as handleTurnOffCamera
     if (audioProducerRef.current) {
       audioProducerRef.current.pause();
       stopHardwareTrack('audio');
@@ -254,6 +253,7 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
     });
   };
   
+  // init function
   const init = async () => {
     try {
       const routerRtpCapabilities = await emit("getRouterRtpCapabilities", { roomId });

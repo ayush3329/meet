@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import  wemeetlogo  from "../../assets/images/wemeetlogo.png"
-import { useDispatch, useSelector } from 'react-redux';
-import { AppDispatch, RootState } from '../../redux/states/store';
-import { userState, mediaState } from '../../types/redux-state-types';
+import { useDispatch } from 'react-redux';
+import { AppDispatch} from '../../redux/states/store';
 import { saveUserDetail } from '../../redux/states/user/userSlice';
 import { useLazySignInQuery } from '../../redux/apis/auth';
 import { useNavigate } from 'react-router-dom';
@@ -11,7 +10,6 @@ export default function MeetLoginPage() {
 
   const dispatch = useDispatch<AppDispatch>();
   const nav = useNavigate();
-  const userData: userState = useSelector((state:RootState)=> state.user)
   
 
   // apis
@@ -27,7 +25,7 @@ export default function MeetLoginPage() {
     if(username && password) {
         console.log("Login Attempt:", { username, password });
         signIn({username, password})
-        nav("/room")
+        nav("/landing")
     } else {
         alert("Please fill in all fields");
     }

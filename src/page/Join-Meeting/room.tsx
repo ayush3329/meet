@@ -1,19 +1,24 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import './room.css'; 
 import datopicLogo from "../../assets/images/datopiclogo.png"; 
 import { CiMicrophoneOff, CiMicrophoneOn, CiVideoOff, CiVideoOn } from 'react-icons/ci';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppDispatch, RootState } from '../../redux/states/store';
 import { mediaState } from '../../types/redux-state-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { turnOnCamera, turnOnMic, turnOffCamera, turnOffMic } from "../../redux/states/media-controls/mediaControlSlice"
 
 const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement | null>, streamRef: React.RefObject<MediaStream>}) => {
+
+  const searchParams = useSearchParams();
+  const roomName = searchParams[0].get("room") || "";
+  console.log("Room Name ", roomName);
   const nav = useNavigate();
+
+  
 
   // --- STATE ---
   const [username, setUsername] = useState('');
-  const [roomName, setRoomName] = useState('');
   
   // Icon State
   const dispatch = useDispatch<AppDispatch>()
@@ -74,13 +79,24 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
   }
 
   const handleJoin = () => {
-    if (!username || !roomName) {
-      alert("Please enter both Name and Room Name.");
+    if(!roomName){
+      alert("Room name is missing in the URL. Redirecting to home page.");
+      nav("/jocr");
+      return
+    }
+    if (!username) {
+      alert("Please enter username.");
       return;
     } else{
       nav(`/meeting?roomid=${roomName}&username=${username}`)
     }
   };
+
+  useEffect(()=>{
+    if(!roomName){
+      nav("/jocr");
+    }
+  }, [])
 
 
   useEffect(()=>{
@@ -150,13 +166,6 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
                   onChange={(e) => setUsername(e.target.value)}
                 />
 
-                <input 
-                  type="text" 
-                  className="form-control mb-3" 
-                  placeholder="Room name"
-                  value={roomName}
-                  onChange={(e) => setRoomName(e.target.value)}
-                />
 
                 <button 
                   className="btn btn-primary w-100 py-2 fw-bold" 

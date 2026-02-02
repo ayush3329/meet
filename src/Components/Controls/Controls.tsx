@@ -33,16 +33,17 @@ const Controls = ({roomId, videoRef, streamRef, socketRef}: ControlsProps) => {
 
           <div  className="control-btn" style={{backgroundColor: "#ef476f"}}  onClick={() => {
               socketRef.current?.disconnect();
-              nav("/room")
+              nav("/landing")
+              return;
           }}>
               <BsFillTelephoneXFill  size={20} color="white"/>
           </div> {/* Disconnect */}
 
-          <div  className="control-btn"  onClick={() => setChatSection((prev=> !prev))}>
+          <div  className="control-btn"  onClick={() => {}}>
             <CiChat1 size={20}/>
           </div> {/* Chat */}
 
-          <div  className="control-btn"  onClick={() => setTranscriptionSection((prev=> !prev))}>
+          <div  className="control-btn"  onClick={() => {}}>
             <CgCaptions size={20}/>
           </div> {/* Transcription */}
   
