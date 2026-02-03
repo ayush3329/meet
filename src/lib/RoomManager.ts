@@ -127,7 +127,7 @@ export class RoomManager {
             console.log(`Creating new room: ${roomId}`);
             const worker = this.getWorker();
             const router = await worker.createRouter({ mediaCodecs: config.router.mediaCodecs });
-            room = new Room(roomId, router); 
+            room = new Room(roomId, router, socketId); 
             this.rooms.set(roomId, room);
         }
 

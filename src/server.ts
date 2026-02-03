@@ -48,7 +48,7 @@ io.on('connection', (socket) => {
             .filter(p => p.id !== socket.id)
             .map(p => ({ username: p.name, roomId: room.id, socketId: p.id }));
         
-        socket.emit('all-users', usersInRoom); 
+        socket.emit('all-users', {users:usersInRoom, isAdmin: room.adminPeerId === socket.id }); 
 
         // 2. Notify others (Event: 'user-joined')
         socket.to(roomId).emit('user-joined', { socketId: socket.id, username });

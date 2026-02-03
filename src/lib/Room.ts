@@ -6,10 +6,12 @@ export class Room {
     public id: string;
     public router: Router;
     public peers = new Map<string, Peer>();
+    public adminPeerId: string | null = null;
 
-    constructor(roomId: string, router: Router) {
+    constructor(roomId: string, router: Router, adminPeerId: string | null = null) {
         this.id = roomId;
         this.router = router;
+        this.adminPeerId = adminPeerId;
     }
 
     addPeer(peer: Peer) {
