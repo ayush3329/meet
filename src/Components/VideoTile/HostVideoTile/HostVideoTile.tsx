@@ -17,7 +17,7 @@ export default function HostVideoTile({avatarColor, height, width, videoRef, use
   const mediaControl: mediaState = useSelector((state: RootState) => state.media);
   return (
      <div className='tile' style={{ width: `${remoteUser == 0 ? "55%" : `${width}px`}`, 
-          height: `${remoteUser == 0 ? "90%" : `${height}px`}`}}>
+          height: `${remoteUser == 0 ? "90%" : `${height}px`}` }}>
       
       <video ref={videoRef} muted={true} autoPlay playsInline className="video-feed" 
              style={{display: `${mediaControl.camera ? "block" : "none"}`}}/>

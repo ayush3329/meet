@@ -1,11 +1,9 @@
-import React from 'react'
-
 
 type SidebarType = 'none' | 'chat' | 'tasks' | 'transcription';
 
 export default function Transcription({toggleSidebar,  transcriptionSection}: {toggleSidebar: (type: SidebarType) => void, transcriptionSection: boolean}) {
   return (
-     <div className="sidebar-panel" style={{width: transcriptionSection ? "350px" : "0px", opacity: 1, border: transcriptionSection ? "1px solid #e0e0e0" : ""}}>
+     <div className="sidebar-panel" style={{width: transcriptionSection ? "300px" : "0px", opacity: 1, border: transcriptionSection ? "1px solid #e0e0e0" : ""}}>
         
         {transcriptionSection &&<> 
             <div className="sidebar-header">

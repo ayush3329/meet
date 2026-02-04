@@ -12,10 +12,11 @@ interface ControlsProps {
   videoRef: React.RefObject<HTMLVideoElement|null>,
   socketRef: any,
   roomId: string,
-  streamRef: React.RefObject<MediaStream>
+  streamRef: React.RefObject<MediaStream>,
+  setSideBar: React.Dispatch<React.SetStateAction<'none' | 'chat' | 'tasks' | 'transcription'>>
 }
 
-const Controls = ({roomId, videoRef, streamRef, socketRef}: ControlsProps) => {
+const Controls = ({roomId, setSideBar, videoRef, streamRef, socketRef}: ControlsProps) => {
     const nav = useNavigate();
 
     return (
@@ -39,18 +40,22 @@ const Controls = ({roomId, videoRef, streamRef, socketRef}: ControlsProps) => {
               <BsFillTelephoneXFill  size={20} color="white"/>
           </div> {/* Disconnect */}
 
-          <div  className="control-btn"  onClick={() => {}}>
+          <div  className="control-btn"  onClick={() => {
+            setSideBar(prev=> prev === 'chat' ? 'none' : 'chat')
+          }}>
             <CiChat1 size={20}/>
           </div> {/* Chat */}
 
-          <div  className="control-btn"  onClick={() => {}}>
+          <div  className="control-btn"  onClick={() => {
+            setSideBar(prev=> prev === 'transcription' ? 'none' : 'transcription')
+          }}>
             <CgCaptions size={20}/>
           </div> {/* Transcription */}
   
 
 
         </div>
-        <div className='controls-right'><span>💬</span><span>🔒</span></div>
+        <div className='controls-right'></div>
       </div>
     );
 }

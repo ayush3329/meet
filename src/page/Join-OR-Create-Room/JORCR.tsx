@@ -29,8 +29,6 @@ const JOCR = () => {
     }
   
 
-
-
   const slides = [
     {
       title: "Your meeting is safe",
@@ -68,7 +66,7 @@ const JOCR = () => {
               <button  className="new-meeting-btn"
                 onClick={() =>{
                     const room = generateMeetingId();
-                    nav(`/room?room=${room}`);
+                    nav(`/meeting?roomid=${room}`);
                 }} 
               >
                 <Video size={20} /> New meeting
@@ -94,7 +92,7 @@ const JOCR = () => {
               disabled={!meetingCode} 
               className="join-btn" 
               onClick={()=>{
-                nav(`/room?room=${meetingCode}`);
+                nav(`/meeting?roomid=${meetingCode}`);
               }}
               style={{color: !meetingCode ? "#9aa0a6" : "#1a73e8", cursor: !meetingCode ? "default" : "pointer"}}
             >

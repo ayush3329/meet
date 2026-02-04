@@ -2,17 +2,18 @@ import { useEffect, useRef } from "react";
 import { RemotePeer } from "../../../types/MeetingPannelType";
 
 interface RemoteUsersVideoTileProps {
-  stream: MediaStream | null,
+  videostream: MediaStream | null,
   audioStream: MediaStream | null, // Added this
   username: string,
   height: number,
   width: number,
   avatarColor: string, 
   videoPaused: boolean,
+  audioPaused: boolean,
   user: RemotePeer
 }
 
-const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, stream, audioStream, username, height, width }: RemoteUsersVideoTileProps) => {
+const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, videostream, audioStream, username, height, width, audioPaused }: RemoteUsersVideoTileProps) => {
     console.log("video consumer ", user.videoConsumer)
     console.log("video videoStream", user.videoStream)
     console.log("video videoPaused", user.videoPaused)
@@ -25,9 +26,9 @@ const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, stream, audioStre
     const audioRef = useRef<HTMLAudioElement>(null);
 
     useEffect(()=>{
-        if(videoPaused || !stream || !videoRef.current) return;
+        if(videoPaused || !videostream || !videoRef.current) return;
         
-        videoRef.current.srcObject = stream;
+        videoRef.current.srcObject = videostream;
 
         const playVideo = async ()=>{
             if(!videoRef.current) return;
@@ -41,16 +42,17 @@ const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, stream, audioStre
 
         playVideo();
         
-    }, [videoPaused, stream])
+    }, [videoPaused, videostream])
 
 
 
     // Handle Audio Stream Internally
     useEffect(() => {
+        if(audioPaused || !audioStream) return;
         if (audioRef.current && audioStream) {
             audioRef.current.srcObject = audioStream;
         }
-    }, [audioStream]);
+    }, [audioStream, audioPaused]);
     
     return (
         <div className='tile' style={{ width: `${width}px`, height: `${height}px`}}>

@@ -1,6 +1,7 @@
 export interface SFUInterface {
   videoRef: React.RefObject<HTMLVideoElement|null>;
-  streamRef: React.RefObject<MediaStream>
+  streamRef: React.RefObject<MediaStream>,
+  username: string;
 }
 
 // Data structure for a remote user

@@ -11,14 +11,16 @@ import {getUserColor} from "../../utility/utility"
 import { RemotePeer, SFUInterface } from "../../types/MeetingPannelType";
 import Controls from "../Controls/Controls";
 import { useSearchParams } from "react-router-dom";
+import Chat from "../Chat/Chat";
+import Transcription from "../Transcription/Transcription";
+import useSocket from "../../Hooks/useSocket";
 
 
 
-export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
+export default function MeetingPannel({streamRef, videoRef, username}: SFUInterface) {
 
   const [searchParams] = useSearchParams();
   const roomId = searchParams.get("roomid") || null;
-  const username = searchParams.get("username") || null;
 
   const dispatch = useDispatch<AppDispatch>();
   const mediaControl: mediaState = useSelector((state: RootState) => state.media);
@@ -28,6 +30,12 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
   const [remoteUsers, setRemoteUsers] = useState<RemotePeer[]>([]);
   const [isTransportReady, setIsTransportReady] = useState(false);
   const [isConnectionReady, setIsConnectionReady] = useState(false);
+  const [sideBar, setSideBar] = useState<'chat' | 'transcription' | 'tasks' | 'none'>('none');
+  const [isMeetingHost, setIsMeetingHost] = useState(false);
+  const [connectToTranscriptionService, setConnectToTranscriptionService] = useState(false);
+
+  // Custom Hooks
+  const {} = useSocket(`ws://192.168.0.123:8000/ws?meetingId=${roomId}&userId=${username}`, streamRef.current, mediaControl.mic)
 
   //Refs
   const deviceRef = useRef(new Device()); //Holds mediasoup Device Object (very important for entire video Calling)
@@ -195,16 +203,17 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
       if(user.socketId === socketId){
         return {
           ...user,
-          videoStream: new MediaStream([user.videoConsumer.track]),
+          videoStream: kind === "video" ? new MediaStream([user.videoConsumer.track]): user.videoStream,
           videoPaused: kind === "video" ? false : user.videoPaused,
+          
           audioPaused: kind === "audio" ? false : user.audioPaused,
+          audioStream: kind === "audio" ? new MediaStream([user.audioConsumer.track]) : user.audioStream,
         }
       }
       return user
     }))
   }
 
-  
   // --- Transport Creation ---
   const createProduceTransport = async () => {
 
@@ -346,16 +355,16 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
           const stats = await consumer.getStats();
           console.log("stats ", stats)
           // stats is a Map-like object. We iterate through it:
-          // stats.forEach(report => {
-          //   if (report.type === 'inbound-rtp') {
-          //     console.log(`Packets Received: ${report.packetsReceived}`);
-          //     console.log(`Current Bitrate: ${report.bitrate} bps`);
+          stats.forEach(report => {
+            if (report.type === 'inbound-rtp') {
+              console.log(`Packets Received: ${report.packetsReceived}`);
+              console.log(`Current Bitrate: ${report.bitrate} bps`);
               
-          //     if (report.packetsReceived === 0) {
-          //       console.warn("No packets arriving despite consumer being active.");
-          //     }
-          //   }
-          // });
+              if (report.packetsReceived === 0) {
+                console.warn("No packets arriving despite consumer being active.");
+              }
+            }
+          });
         } catch (error) {
           console.error("Could not get consumer stats", error);
         }
@@ -394,13 +403,13 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
       });
   };
 
-
   // Effects
   useEffect(() => {
     
-      socketRef.current = io(`https://70d0058380a0.ngrok-free.app`,{
+      socketRef.current = io(`http://127.0.0.1:3000`,{
         query: { username, roomId },
-        extraHeaders: { "ngrok-skip-browser-warning": "69420" }
+        // extraHeaders: { "ngrok-skip-browser-warning": "69420" }
+        // extraHeaders: { "ngrok-skip-browser-warning": "69420" }
       });
 
       socketRef.current.on("connect", () => {
@@ -410,7 +419,7 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
       });
 
       // 1. Handle New User Join (Create Placeholder)
-      socketRef.current.on("all-users", (users: { socketId: string, username: string }[]) => {
+      socketRef.current.on("all-users", ({users, isAdmin}:{users: { socketId: string, username: string }[], isAdmin: boolean}) => {
          const initialPeers: RemotePeer[] = users.map(u => ({
              socketId: u.socketId,
              username: u.username,
@@ -422,6 +431,7 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
              videoPaused: true
          }));
          setRemoteUsers(initialPeers);
+         setIsMeetingHost(isAdmin);
       });
 
       socketRef.current.on("user-joined", (user: { socketId: string, username: string }) => {
@@ -485,19 +495,36 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
     else if (!mediaControl.mic && audioProducerRef.current) handleTurnOffMic();
   }, [mediaControl.mic, isTransportReady]);
 
-  useEffect(()=>{
-    if(remoteUsers.length>0){
-      const data = remoteUsers.map((data)=>{
-        return {username: data.username, socketid: data.socketId}
-      })
+  // useEffect(()=>{
+  //   if(remoteUsers.length>0){
+  //     const data = remoteUsers.map((data)=>{
+  //       return {username: data.username, socketid: data.socketId}
+  //     })
       
-      console.log("Remote User ", data)
+  //     console.log("Remote User ", data)
 
-      calculateLayout();
-      window.addEventListener('resize', calculateLayout);
-      return () => window.removeEventListener('resize', calculateLayout);
-    }
-  }, [remoteUsers])
+  //     calculateLayout();
+  //     window.addEventListener('resize', calculateLayout);
+  //     return () => window.removeEventListener('resize', calculateLayout);
+  //   }
+  // }, [remoteUsers, sideBar])
+
+  useEffect(() => {
+      const container = containerRef.current;
+      if (!container) return;
+
+      // This observer runs EVERY time the 'main-section' changes even 1px
+      const resizeObserver = new ResizeObserver(() => {
+        calculateLayout();
+      });
+
+      resizeObserver.observe(container);
+
+      return () => {
+        resizeObserver.unobserve(container);
+        resizeObserver.disconnect();
+      };
+  }, [remoteUsers, sideBar]);
 
   if(!isConnectionReady){
     return <div style={{
@@ -514,9 +541,9 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
 
   return (
     <div className='main-cont'>
+      <div className='wrapper'>
 
-      <div className='main-section' ref={containerRef}>
-
+        <div className='main-section' ref={containerRef}>
             <HostVideoTile 
               avatarColor={getUserColor(socketRef.current?.id || "You")}
               remoteUser={remoteUsers.length}
@@ -526,29 +553,39 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
               videoRef={videoRef}
             />
 
-          {/* Remote Users Tiles */}
-          {remoteUsers.map((user) => (
-              <RemoteUsersVideoTile 
-                  user={user}
-                  videoPaused={user.videoPaused}
-                  avatarColor={getUserColor(user.socketId)}
-                  key={user.socketId}
-                  height={tileSize.height}
-                  width={tileSize.width}
-                  stream={user.videoStream} 
-                  audioStream={user.audioStream} // Pass audio inside
-                  username={user.username} 
-              />
-          ))}
+            {/* Remote Users Tiles */}
+            {remoteUsers.map((user) => (
+                <RemoteUsersVideoTile 
+                    user={user}
+                    videoPaused={user.videoPaused}
+                    avatarColor={getUserColor(user.socketId)}
+                    key={user.socketId}
+                    height={tileSize.height}
+                    width={tileSize.width}
+                    videostream={user.videoStream} 
+                    audioStream={user.audioStream} // Pass audio inside
+                    audioPaused={user.audioPaused}
+                    username={user.username} 
+                />
+            ))}
+        </div>
+
+        <Chat toggleSidebar={setSideBar} chatSection={sideBar === "chat"}/>
+          
+        <Transcription toggleSidebar={setSideBar} transcriptionSection={sideBar === "transcription"}/>
 
       </div>
-      
+
+
       <Controls 
+          setSideBar={setSideBar}
           socketRef={socketRef} 
           videoRef={videoRef} 
           roomId={roomId || ""}
           streamRef={streamRef}
       />
+
+      
     </div>
   );
 }
