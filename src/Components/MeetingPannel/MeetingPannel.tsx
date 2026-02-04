@@ -35,7 +35,7 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
   const [connectToTranscriptionService, setConnectToTranscriptionService] = useState(false);
 
   // Custom Hooks
-  const {} = useSocket(`ws://192.168.0.123:8000/ws?meetingId=${roomId}&userId=${username}`, streamRef.current, mediaControl.mic)
+  // const {} = useSocket(`ws://192.168.0.123:8000/ws?meetingId=${roomId}&userId=${username}`, streamRef.current, mediaControl.mic)
 
   //Refs
   const deviceRef = useRef(new Device()); //Holds mediasoup Device Object (very important for entire video Calling)
