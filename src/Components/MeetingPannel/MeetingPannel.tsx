@@ -398,9 +398,9 @@ export default function MeetingPannel({streamRef, videoRef }: SFUInterface) {
   // Effects
   useEffect(() => {
     
-      socketRef.current = io(`https://70d0058380a0.ngrok-free.app`,{
+      socketRef.current = io(`http://127.0.0.1:3000`,{
         query: { username, roomId },
-        extraHeaders: { "ngrok-skip-browser-warning": "69420" }
+        // extraHeaders: { "ngrok-skip-browser-warning": "69420" }
       });
 
       socketRef.current.on("connect", () => {
