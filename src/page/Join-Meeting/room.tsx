@@ -7,19 +7,19 @@ import { AppDispatch, RootState } from '../../redux/states/store';
 import { mediaState } from '../../types/redux-state-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { turnOnCamera, turnOnMic, turnOffCamera, turnOffMic } from "../../redux/states/media-controls/mediaControlSlice"
+import MeetingPannel from '../../Components/MeetingPannel/MeetingPannel';
+import { video_config } from '../../utility/configs';
 
 const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement | null>, streamRef: React.RefObject<MediaStream>}) => {
-
+      
   const searchParams = useSearchParams();
-  const roomName = searchParams[0].get("room") || "";
+  const roomName = searchParams[0].get("roomid") || "";
   console.log("Room Name ", roomName);
+  const [isJoined, setIsJoined] = useState(false);
+  const [username, setUsername] = useState('');
   const nav = useNavigate();
 
-  
-
-  // --- STATE ---
-  const [username, setUsername] = useState('');
-  
+    
   // Icon State
   const dispatch = useDispatch<AppDispatch>()
   const mediaControl: mediaState = useSelector((state: RootState)=> state.media)
@@ -41,7 +41,7 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
         dispatch(turnOffCamera());
     } else{
         try{
-            const newStream = await navigator.mediaDevices.getUserMedia({video: true});
+            const newStream = await navigator.mediaDevices.getUserMedia({video: video_config});
             const newTrack = newStream.getVideoTracks()[0];
             
             streamRef.current.addTrack(newTrack);
@@ -88,13 +88,13 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
       alert("Please enter username.");
       return;
     } else{
-      nav(`/meeting?roomid=${roomName}&username=${username}`)
+      setIsJoined(true);
     }
   };
 
   useEffect(()=>{
     if(!roomName){
-      nav("/jocr");
+      nav("/landing");
     }
   }, [])
 
@@ -108,8 +108,9 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
     }
   }, [])
 
-
-
+  if(isJoined){
+    return <MeetingPannel streamRef={streamRef} videoRef={videoRef} username={username}/>
+  }
 
 
   return (

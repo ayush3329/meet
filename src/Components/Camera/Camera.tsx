@@ -4,8 +4,10 @@ import { mediaState } from '../../types/redux-state-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { turnOffCamera, turnOnCamera } from '../../redux/states/media-controls/mediaControlSlice';
 import { useEffect } from 'react';
+import { video_config } from '../../utility/configs';
 
 const Camera = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement | null>, streamRef: React.RefObject<MediaStream>}) => {
+    
     const dispatch = useDispatch<AppDispatch>()
     const mediaControl: mediaState = useSelector((state: RootState)=> state.media);
  
@@ -27,7 +29,7 @@ const Camera = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoEleme
             dispatch(turnOffCamera());
         } else{
             try{
-                const newStream = await navigator.mediaDevices.getUserMedia({video: true});
+                const newStream = await navigator.mediaDevices.getUserMedia({video: video_config});
                 const newTrack = newStream.getVideoTracks()[0];
                 
                 streamRef.current.addTrack(newTrack);

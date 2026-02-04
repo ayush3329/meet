@@ -26,3 +26,13 @@ export const getUserColor = (username: string): string => {
   return WE_MEET_COLORS[index];
 };
 
+
+export function convertFloat32ToInt16(float32Array: Float32Array) {
+    const int16Array = new Int16Array(float32Array.length);
+    for (let i = 0; i < float32Array.length; i++) {
+        let s = Math.max(-1, Math.min(1, float32Array[i]));
+        s = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        int16Array[i] = s;
+    }
+    return int16Array;
+}

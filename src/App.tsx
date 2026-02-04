@@ -3,7 +3,6 @@ import "./App.css"
 import LoginPage from './page/login/login';
 import Room from './page/Join-Meeting/room'; // This is meet.ejs
 import { useRef } from 'react';
-import MeetingPannel from './Components/MeetingPannel/MeetingPannel';
 import JOCR from './page/Join-OR-Create-Room/JORCR';
 
 function App() {
@@ -14,12 +13,11 @@ function App() {
     <Routes>
       {/* Auth Routes */}
       <Route path="/login" element={ <LoginPage /> } />
-      <Route path="/landing" element={ <JOCR /> } />
+      <Route path="/" element={<LoginPage />} />
 
       {/* App Routes */}
-      <Route path="/" element={<LoginPage />} />
-      <Route path="/room" element={<Room streamRef={streamRef} videoRef={videoRef}/>} />
-      <Route path="/meeting" element={<MeetingPannel videoRef={videoRef} streamRef={streamRef}/>} />
+      <Route path="/landing" element={ <JOCR /> } />
+      <Route path="/meeting" element={<Room streamRef={streamRef} videoRef={videoRef}/>} />
     </Routes>
   );
 }
