@@ -14,10 +14,23 @@ import { useSearchParams } from "react-router-dom";
 import Chat from "../Chat/Chat";
 import Transcription from "../Transcription/Transcription";
 import useSocket from "../../Hooks/useSocket";
-
-
+import SuggestedQuestion from "../Sidebar-Sections/SuggestedQuestion/SuggestedQuestion";
+import Tasks from "../Tasks/Tasks";
 
 export default function MeetingPannel({streamRef, videoRef, username}: SFUInterface) {
+  // URLS
+  const transcriptionServerURL = "wss://2851-203-190-154-62.ngrok-free.app/ws";
+  const sfuServerURL = "http://192.168.0.108:3000";
+  
+  // Refs
+  const deviceRef = useRef(new Device());
+  const containerRef = useRef<HTMLDivElement>(null);
+  const sendTransportRef = useRef<any>(null);
+  const recvTransportRef = useRef<any>(null);
+  const videoProducerRef = useRef<any>(null);  
+  const audioProducerRef = useRef<any>(null);
+  const statsIntervalRef = useRef<any>(null);
+  const socketRef = useRef<Socket | null>(null); 
 
   const [searchParams] = useSearchParams();
   const roomId = searchParams.get("roomid") || null;
@@ -25,37 +38,104 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
   const dispatch = useDispatch<AppDispatch>();
   const mediaControl: mediaState = useSelector((state: RootState) => state.media);
 
-  // State Variable
+
+  // State Variables
   const [tileSize, setTileSize] = useState({ width: 909, height: 511.3125 });
   const [remoteUsers, setRemoteUsers] = useState<RemotePeer[]>([]);
   const [isTransportReady, setIsTransportReady] = useState(false);
   const [isConnectionReady, setIsConnectionReady] = useState(false);
-  const [sideBar, setSideBar] = useState<'chat' | 'transcription' | 'tasks' | 'none'>('none');
+  const [questionsContex, setQuestionsContext] = useState<string>("");
+  const [sideBar, setSideBar] = useState<'chat' | 'transcription' | 'tasks' | 'suggested question' | 'none'>('none');
   const [isMeetingHost, setIsMeetingHost] = useState(false);
-  const [connectToTranscriptionService, setConnectToTranscriptionService] = useState(false);
+  const [transcriptionData, setTranscriptionData] = useState<{username: string, data: string, color: string}[]>([
+    
+    // {username: "Alice", data: "Welcome to the meeting! Let's discuss the project updates and blockers.", color: getUserColor("Alice")},
+    // {username: "Bob", data: "I have completed the UI design for the dashboard, and it's ready for review.", color: getUserColor("Bob")},
+    // {username: "Charlie", data: "I'm facing some issues with the API integration, and I might need some help.", color: getUserColor("Charlie")},
+    // {username: "David", data: "The backend team has deployed the latest changes to the staging environment for testing.", color: getUserColor("David")},
+    // {username: "Eve", data: "I suggest we prioritize fixing the critical bugs before adding new features.", color: getUserColor("Eve")},
+    // {username: "Frank", data: "Can we schedule a follow-up meeting to discuss the next steps after this?", color: getUserColor("Frank")},
+    // {username: "Grace", data: "I have some insights on the user feedback we received last week that I'd like to share.", color: getUserColor("Grace")},
+    // {username: "Heidi", data: "The performance of the application has improved significantly after the recent optimizations.", color: getUserColor("Heidi")},
+    // {username: "Ivan", data: "I will be on leave tomorrow, so please reach out to me today if you need any assistance.", color: getUserColor("Ivan")},
+    // {username: "Judy", data: "Let's make sure to document all the changes we make during this sprint for future reference.", color: getUserColor("Judy")},
+    // {username: "Karl", data: "I have some concerns about the timeline for the upcoming release, and we might need to adjust our priorities.", color: getUserColor("Karl")},
+    // {username: "Leo", data: "The new feature we implemented has received positive feedback from the beta testers.", color: getUserColor("Leo")},
+    // {username: "Mallory", data: "I think we should consider adding more automated tests to improve our test coverage.", color: getUserColor("Mallory")},
+    // {username: "Nina", data: "The client has requested some changes to the design, and we need to discuss how to accommodate those.", color: getUserColor("Nina")},
+    // {username: "Oscar", data: "I have some ideas for improving the user experience that I'd like to share with the team.", color: getUserColor("Oscar")},
+    // {username: "Peggy", data: "We should also focus on improving our documentation to help new team members onboard more quickly.", color: getUserColor("Peggy")},
+    // {username: "Quentin", data: "The recent code refactor has made the codebase cleaner and easier to maintain.", color: getUserColor("Quentin")},
+    // {username: "Rupert", data: "I will be working on the integration with the third-party service next week, and I might need some support from the backend team.", color: getUserColor("Rupert")},
+    // {username: "Sybil", data: "Let's make sure to have a clear plan for the next sprint and set achievable goals for the team.", color: getUserColor("Sybil")},
+    // {username: "Trent", data: "I have some concerns about the security implications of the new feature we're developing, and we should discuss how to address those.", color: getUserColor("Trent")},
+  ]);
+  const [suggestedQuestionsData, setSuggestedQuestionsData] = useState<string[]>([
+    // "Could you clarify if the instances mentioned are for production or testing, as that affects cost priorities?",
+    // "Do we have performance metrics to ensure T2 micro instances meet our needs before switching from large instances?",
+    // "What is the current status of the Docker image and instances, and are there any dependencies we should consider?",
+    // "Can we set up a monitoring system to track the performance of T2 micro instances once deployed?",
+    // "Are there any potential risks or limitations with using T2 micro instances that we should be aware of?",    
+    // "What is the expected timeline for switching to T2 micro instances, and how will we handle the transition to minimize downtime?",
+    // "Do we have a rollback plan in case we encounter issues with T2 micro instances after deployment?",
+    // "How will switching to T2 micro instances impact our current budget, and are there any cost-saving measures we can implement alongside this change?",
+    // "Have we considered the scalability of T2 micro instances, and do they align with our projected growth and traffic patterns?",
+    // "What are the specific performance requirements for our application, and how do T2 micro instances compare to our current large instances in meeting those requirements?",
+    // "Given the cost savings of T2 micro instances, can we allocate the budget saved towards other areas of the project, such as development or marketing?",
+    // "Are there any specific workloads or components of our application that may not perform well on T2 micro instances, and how can we address those?",
+    // "What is the expected impact on user experience when switching to T2 micro instances, and how can we ensure a smooth transition for our users?",
+    // "Have we conducted any testing or benchmarking to compare the performance of T2 micro instances with our current large instances under realistic workloads?",
+    // "How will switching to T2 micro instances affect our deployment and scaling strategies, and do we need to make any adjustments to accommodate the change?",
+    // "Are there any potential security implications of using T2 micro instances, and how can we mitigate those risks?",
+  ]);
+  
+  const [tasksData, setTasksData] = useState<{assignee: string, task: string}[]>([
+    
+    // {assignee: "Alice", task: "Complete the UI design for the dashboard."},
+    // {assignee: "Bob", task: "Fix the API integration issues."},
+    // {assignee: "Charlie", task: "Deploy the latest backend changes to staging."},
+    // {assignee: "David", task: "Prioritize fixing critical bugs."},
+    // {assignee: "Eve", task: "Schedule a follow-up meeting to discuss next steps."},
 
-  // Custom Hooks
-  // const {} = useSocket(`ws://192.168.0.123:8000/ws?meetingId=${roomId}&userId=${username}`, streamRef.current, mediaControl.mic)
+  ])
 
-  //Refs
-  const deviceRef = useRef(new Device()); //Holds mediasoup Device Object (very important for entire video Calling)
-  const containerRef = useRef(null);
-  const sendTransportRef = useRef<any>(null); //Producer Transport Ref
-  const recvTransportRef = useRef<any>(null); //Consumer Transport Ref
-  const videoProducerRef = useRef<any>(null);  
-  const audioProducerRef = useRef<any>(null);
-  const statsIntervalRef = useRef<any>(null);
-  const socketRef = useRef<Socket | null>(null); 
+  const [isTranscriptionServerReady, transcriptionSocket] = useSocket({
+    url: `${transcriptionServerURL}?username=${username}&meetingId=${roomId}&uId=${socketRef.current?.id || ""}`,
+    mic: mediaControl.mic,
+    stream: streamRef.current as MediaStream,
+    setTranscriptionData,
+    isSfuConnectionReady: isConnectionReady,
+    setSuggestedQuestionsData, 
+    setTasksData
+  });
 
 
-  // Helper Function
+useEffect(() => {
+  if(transcriptionData.length > 0){ 
+    console.log("TranscriptionData ", transcriptionData)
+  }
+}, [transcriptionData]);
+
+useEffect(()=>{
+  if(suggestedQuestionsData.length > 0){
+    console.log("Suggested Questions Data ", suggestedQuestionsData)
+  } 
+}, [suggestedQuestionsData])
+
+
+
+  // --- Layout Calculation Logic ---
   const calculateLayout = () => {
       const UserCount = remoteUsers.length + 1;
       if (UserCount === 0 || !containerRef.current) return;
+      
       const CONTAINER_PADDING = 32;
       const GAP = 16;
-      const containerWidth = containerRef.current.clientWidth - CONTAINER_PADDING;
-      const containerHeight = containerRef.current.clientHeight - CONTAINER_PADDING;
+      
+      // Use offsetWidth/Height for more stable measurements during animations
+      const containerWidth = containerRef.current.offsetWidth - CONTAINER_PADDING;
+      const containerHeight = containerRef.current.offsetHeight - CONTAINER_PADDING;
+      
       let bestWidth = 0; 
       let bestHeight = 0;
 
@@ -72,12 +152,38 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
           h = maxTileHeight;
           w = h * (16 / 9);
         }
-        if (w > bestWidth) { bestWidth = w; bestHeight = h; }
+        if (w > bestWidth) { 
+            bestWidth = w; 
+            bestHeight = h; 
+        }
       }
-      console.log(bestHeight, bestWidth)
       setTileSize({ width: bestWidth, height: bestHeight });
   };
 
+  // --- Optimized Resize Observer ---
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let frameId: number;
+
+    const resizeObserver = new ResizeObserver(() => {
+      // cancel previous frame to avoid stacking updates during the transition
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(() => {
+        calculateLayout();
+      });
+    });
+
+    resizeObserver.observe(container);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      resizeObserver.disconnect();
+    };
+  }, [remoteUsers.length, sideBar]); 
+
+  // --- Socket and Mediasoup Logic ---
   const emit = (type: string, data = {}) => {
     return new Promise((resolve) => {
       socketRef.current?.emit(type, data, resolve);
@@ -92,18 +198,11 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
 
   const startVideoBroadcast = async () => {
     if (!streamRef.current || !sendTransportRef.current) return;
-
     const videoTrack = streamRef.current.getVideoTracks()[0];
     if (!videoTrack) return;
 
-    // IF PRODUCER EXISTS: Don't just resume, REPLACE the track
     if (videoProducerRef.current && !videoProducerRef.current.closed) {
-        console.log("Replacing track on existing producer...");
-        
-        // replaceTrack is the proper way to swap the dead track with the new hardware track
         await videoProducerRef.current.replaceTrack({ track: videoTrack });
-        
-        // Now resume the SFU transmission
         await videoProducerRef.current.resume();
         await emit("resume-stream", { kind: "video" });
         return;
@@ -114,7 +213,6 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
         track: videoTrack,
         appData: { kind: "video" }
       });
-      console.log("Creating new video track");
       videoProducerRef.current = videoProducer;
     } catch (err) {
       console.error("Failed to publish video", err);
@@ -122,22 +220,16 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
   };
 
   const startAudioBroadcast = async () => {
-    
     if (!streamRef.current || !sendTransportRef.current) return;
-    
     const audioTrack = streamRef.current.getAudioTracks()[0];
     if (!audioTrack) return;
     
     if (audioProducerRef.current && !audioProducerRef.current.closed){
-      // Resuming audio stream after pausing
-      console.log("Replacing audio track on existing producer...");
        await audioProducerRef.current.replaceTrack({ track: audioTrack });
        await audioProducerRef.current.resume();
        await emit("resume-stream", { kind: "audio" });
-       return
+       return;
     } 
-    console.log("audiotrack ", audioTrack);
-    // Fresh audio stream. user stating their mic for first time
     try {
       const producer = await sendTransportRef.current.produce({ 
         track: audioTrack,
@@ -157,46 +249,40 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
         track.stop();
         stream.removeTrack(track); 
     });
-    if(videoRef.current && videoRef.current.srcObject !== streamRef.current){
-      videoRef.current.srcObject = streamRef.current
-    }
+    ensureStreamLink();
   };
 
   const handleTurnOffCamera = async () => {
     if (videoProducerRef.current) {
       await videoProducerRef.current.pause();
-      stopHardwareTrack("video")
+      stopHardwareTrack("video");
       await emit("pause-producer", { kind: "video" });
     }    
-    // stopHardwareTrack('video');
     dispatch(turnOffCamera());
   };
 
   const handleTurnOffMic = async () => {
     if (audioProducerRef.current) {
-      audioProducerRef.current.pause();
+      await audioProducerRef.current.pause();
       stopHardwareTrack('audio');
       await emit("pause-producer", { kind: "audio" });
     }
     dispatch(turnOffMic());
   };
 
-
-  // Handle audio/video stream pausing of Remote users
   const pauseRemoteStream = (socketId: string, kind: string)=>{
-    // pause video stream of a remote user with socket id "socketId"
     setRemoteUsers((prev)=> prev.map(user=> {
       if(user.socketId === socketId) {
         return {
           ...user,
-          videoStream: null,
+          videoStream: kind === "video" ? null : user.videoStream,
           videoPaused: kind === "video" ? true : user.videoPaused,
           audioPaused: kind === "audio" ? true : user.audioPaused,
         };
       }
-      return user
-    }))
-  }
+      return user;
+    }));
+  };
 
   const resumeRemoteStream = (socketId: string, kind: string)=>{
     setRemoteUsers((prev)=> prev.map(user=>{
@@ -205,41 +291,25 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
           ...user,
           videoStream: kind === "video" ? new MediaStream([user.videoConsumer.track]): user.videoStream,
           videoPaused: kind === "video" ? false : user.videoPaused,
-          
           audioPaused: kind === "audio" ? false : user.audioPaused,
           audioStream: kind === "audio" ? new MediaStream([user.audioConsumer.track]) : user.audioStream,
         }
       }
-      return user
-    }))
-  }
+      return user;
+    }));
+  };
 
-  // --- Transport Creation ---
   const createProduceTransport = async () => {
-
-    // 1. Requesting server to create producerTransport for client
     const data: any = await emit("createWebRtcTransport", { sender: true, roomId });
-    if (data.error) throw new Error(data.error);
-
-    // 2. Once server successfully created ProducerTransport. Now we will create producerTransport on client with the same
-    // id as server's producerTranport
     const transport = deviceRef.current.createSendTransport(data.params);
     sendTransportRef.current = transport;
 
-    console.log("Client producerTransport Created with id ", transport.id)
-
-    // 3. The moment we create videoProducer/audioProducer/screenProducer, "connect" event will fire
-    // This will create a desired producer on the server and connect it with client's 
-    // audioProducer/videProducer/screenProdcuer
     transport.on("connect", ({ dtlsParameters }, callback, errback) => {
-      console.log("Connect Fired");
       emit("producer-transport-connect", { dtlsParameters, transportId: transport.id })
         .then(callback).catch(errback);
     });
 
-    // 4. Once client starts producing media, "produce" event will fire
     transport.on("produce", ({ rtpParameters, appData }, callback, errback) => {
-      console.log("Produce Fired");
       emit("transport-produce", { kind: appData.kind, rtpParameters, transportId: transport.id })
         .then(({ id }: any) => callback({ id }))
         .catch(errback);
@@ -248,36 +318,26 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
 
   const createConsumeTransport = async () => {
     const data: any = await emit("createWebRtcTransport", { sender: false, roomId });
-    if (data.error) throw new Error(data.error);
-
     const transport = deviceRef.current.createRecvTransport(data.params);
     recvTransportRef.current = transport;
 
-    console.log("Client consumerTransport Created with id ", transport.id)
-
-    // EVENT: consumer-transport-connect
     transport.on("connect", ({ dtlsParameters }, callback, errback) => {
       emit("consumer-transport-connect", { dtlsParameters, transportId: transport.id })
         .then(callback).catch(errback);
     });
   };
   
-  // init function
   const init = async () => {
     try {
       const routerRtpCapabilities = await emit("getRouterRtpCapabilities", { roomId });
       if (!deviceRef.current.loaded) {
         await deviceRef.current.load({ routerRtpCapabilities: routerRtpCapabilities as any });
       }
-
       await createProduceTransport();
       await createConsumeTransport();
-
       setIsTransportReady(true);
 
       const existingProducers: any = await emit("getProducers", { roomId });
-      // Get existing producers
-      // NOTE: Your server should return { producerId, socketId, kind }
       for (const producerData of existingProducers) {
         await consumeStream(producerData.producerId, producerData.socketId, producerData.username, producerData.kind);
       }
@@ -288,18 +348,12 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
 
   const consumeStream = async (producerId: string, socketId: string, username: string, kind: string) => {
     const { rtpCapabilities } = deviceRef.current;
-    
     const data: any = await emit("consume", {
       producerId, 
       rtpCapabilities, 
       kind,
       consumerTransportId: recvTransportRef.current.id
     });
-
-    if (data.error) {
-      console.error("Consume failed", data.error);
-      return;
-    }
 
     const consumer = await recvTransportRef.current.consume({
       id: data.params.id,
@@ -309,16 +363,10 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
     });
 
     const stream = new MediaStream([consumer.track]);
-
-    console.log("Stream received from server ", stream)
-
-    // Resume on server
     socketRef.current?.emit("consumer-resume", { serverConsumerId: data.params.id, kind });
 
-    // UPDATE STATE: Add the stream/consumer to the correct user
     setRemoteUsers(prev => {
         const existingUser = prev.find(u => u.socketId === socketId);
-        // If user exists, update their streams
         if (existingUser) {
             return prev.map(u => {
                 if (u.socketId === socketId) {
@@ -327,7 +375,6 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
                         videoStream: kind === 'video' ? stream : u.videoStream,
                         videoConsumer: kind === 'video' ? consumer : u.videoConsumer,
                         videoPaused: kind === "video" ? false : u.videoPaused,
-                        
                         audioStream: kind === 'audio' ? stream : u.audioStream,
                         audioConsumer: kind === 'audio' ? consumer : u.audioConsumer,
                         audioPaused: kind === "audio" ? false : u.audioPaused,
@@ -335,54 +382,29 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
                 } else return u;
             });
         }
-
-        // If user doesn't exist (edge case if user-joined event lagged), create new
         return [...prev, {
             socketId,
-            username: username, // Ideally passed from server
+            username: username,
             videoStream: kind === 'video' ? stream : null,
             audioStream: kind === 'audio' ? stream : null,
             videoConsumer: kind === 'video' ? consumer : null,
             audioConsumer: kind === 'audio' ? consumer : null,
             videoPaused: kind === "video" ? false : true,
-            audioPaused: kind === "video" ? false : true,
+            audioPaused: kind === "audio" ? false : true,
         }];
     });
-    
-    if(kind === "audio"){
-      statsIntervalRef.current = setInterval(async () => {
-        try {
-          const stats = await consumer.getStats();
-          console.log("stats ", stats)
-          // stats is a Map-like object. We iterate through it:
-          stats.forEach(report => {
-            if (report.type === 'inbound-rtp') {
-              console.log(`Packets Received: ${report.packetsReceived}`);
-              console.log(`Current Bitrate: ${report.bitrate} bps`);
-              
-              if (report.packetsReceived === 0) {
-                console.warn("No packets arriving despite consumer being active.");
-              }
-            }
-          });
-        } catch (error) {
-          console.error("Could not get consumer stats", error);
-        }
-      }, 2000);
-    }
   };
  
   const closeConsumer = (socketId: string, kind: string) => {
       setRemoteUsers(prev => prev.map(user => {
           if (user.socketId === socketId) {
               const newUser = { ...user };
-              
               if (kind === 'video') {
-                  newUser.videoConsumer?.close(); // Close Mediasoup Consumer
+                  newUser.videoConsumer?.close();
                   newUser.videoConsumer = null;
                   newUser.videoStream = null;
               } else {
-                  newUser.audioConsumer?.close(); // Close Mediasoup Consumer
+                  newUser.audioConsumer?.close();
                   newUser.audioConsumer = null;
                   newUser.audioStream = null;
               }
@@ -403,22 +425,16 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
       });
   };
 
-  // Effects
   useEffect(() => {
-    
-      socketRef.current = io(`http://127.0.0.1:3000`,{
+      socketRef.current = io(sfuServerURL,{
         query: { username, roomId },
-        // extraHeaders: { "ngrok-skip-browser-warning": "69420" }
-        // extraHeaders: { "ngrok-skip-browser-warning": "69420" }
       });
 
       socketRef.current.on("connect", () => {
-        console.log("Socket connected ", socketRef.current?.id);
         init();
         setIsConnectionReady(true);
       });
 
-      // 1. Handle New User Join (Create Placeholder)
       socketRef.current.on("all-users", ({users, isAdmin}:{users: { socketId: string, username: string }[], isAdmin: boolean}) => {
          const initialPeers: RemotePeer[] = users.map(u => ({
              socketId: u.socketId,
@@ -447,33 +463,28 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
          }]);
       });
 
-      // 2. Handle User Leaving
       socketRef.current.on("user-left", ({ socketId }: { socketId: string }) => {
          removePeer(socketId);
       });
 
-      // 3. Handle New Stream Available
       socketRef.current.on("new-producer", ({ producerId, socketId, kind, username }) => {
         consumeStream(producerId, socketId, username, kind);
       });
 
-      // 4. Handle Stream Closed (Mute/Camera Off)
-      // Make sure your server emits this event!
       socketRef.current.on("producer-closed", ({ socketId, kind }) => {
          closeConsumer(socketId, kind);
       });
 
-      // 5. Remote Producers are paused
       socketRef.current.on("remote-producer-paused", ({socketId, kind})=>{
         pauseRemoteStream(socketId, kind);
-      })
+      });
 
-      // 6. Remote stream Resumed
       socketRef.current.on("remote-stream-resumed", ({socketId, kind})=>{
         resumeRemoteStream(socketId, kind);
-      })
+      });
     
     return () => {
+      console.log("SFU Server closing")
       socketRef.current?.disconnect();
       videoProducerRef.current?.close();
       audioProducerRef.current?.close();
@@ -495,54 +506,13 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
     else if (!mediaControl.mic && audioProducerRef.current) handleTurnOffMic();
   }, [mediaControl.mic, isTransportReady]);
 
-  // useEffect(()=>{
-  //   if(remoteUsers.length>0){
-  //     const data = remoteUsers.map((data)=>{
-  //       return {username: data.username, socketid: data.socketId}
-  //     })
-      
-  //     console.log("Remote User ", data)
-
-  //     calculateLayout();
-  //     window.addEventListener('resize', calculateLayout);
-  //     return () => window.removeEventListener('resize', calculateLayout);
-  //   }
-  // }, [remoteUsers, sideBar])
-
-  useEffect(() => {
-      const container = containerRef.current;
-      if (!container) return;
-
-      // This observer runs EVERY time the 'main-section' changes even 1px
-      const resizeObserver = new ResizeObserver(() => {
-        calculateLayout();
-      });
-
-      resizeObserver.observe(container);
-
-      return () => {
-        resizeObserver.unobserve(container);
-        resizeObserver.disconnect();
-      };
-  }, [remoteUsers, sideBar]);
-
   if(!isConnectionReady){
-    return <div style={{
-        height: "100vh", 
-        width: "100vw",   
-        backgroundColor: "#202124",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        color: "white",
-        fontSize: "24px"
-      }}>Connecting...</div>
+    return <div style={{ height: "100vh", width: "100vw", backgroundColor: "#202124", display: "flex", justifyContent: "center", alignItems: "center", color: "white", fontSize: "24px" }}>Connecting...</div>
   }
 
   return (
     <div className='main-cont'>
       <div className='wrapper'>
-
         <div className='main-section' ref={containerRef}>
             <HostVideoTile 
               avatarColor={getUserColor(socketRef.current?.id || "You")}
@@ -553,7 +523,6 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
               videoRef={videoRef}
             />
 
-            {/* Remote Users Tiles */}
             {remoteUsers.map((user) => (
                 <RemoteUsersVideoTile 
                     user={user}
@@ -563,7 +532,7 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
                     height={tileSize.height}
                     width={tileSize.width}
                     videostream={user.videoStream} 
-                    audioStream={user.audioStream} // Pass audio inside
+                    audioStream={user.audioStream}
                     audioPaused={user.audioPaused}
                     username={user.username} 
                 />
@@ -571,11 +540,19 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
         </div>
 
         <Chat toggleSidebar={setSideBar} chatSection={sideBar === "chat"}/>
-          
-        <Transcription toggleSidebar={setSideBar} transcriptionSection={sideBar === "transcription"}/>
-
+        <Transcription toggleSidebar={setSideBar} transcriptionSection={sideBar === "transcription"}
+          transcriptionData={transcriptionData}
+        />
+        <SuggestedQuestion toggleSidebar={setSideBar} suggestedSection={sideBar === "suggested question"} 
+          suggestedQuestions={suggestedQuestionsData} setQuestionsContext={setQuestionsContext} questionsContex={questionsContex}
+          isConnectionReady={isTranscriptionServerReady} socket={transcriptionSocket}
+        />
+        
+        <Tasks toggleSidebar={setSideBar} TasksSection={sideBar === "tasks"}
+          TasksData={tasksData}
+        />
+        
       </div>
-
 
       <Controls 
           setSideBar={setSideBar}
@@ -584,9 +561,6 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
           roomId={roomId || ""}
           streamRef={streamRef}
       />
-
-      
     </div>
   );
 }
-

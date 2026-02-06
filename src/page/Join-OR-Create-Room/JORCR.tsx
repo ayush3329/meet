@@ -47,7 +47,6 @@ const JOCR = () => {
       <nav className="navbar">
         <div className="nav-left">
           <img src={datopicLogo} alt="Logo" height="32" />
-          <span className="nav-logo-text">Meet</span>
         </div>
         <div className="nav-right">
           <span className="nav-info">
@@ -59,7 +58,7 @@ const JOCR = () => {
       <main className="hero-section">
         <div className="hero-content">
           <h1 className="hero-title">Video calls and meetings for everyone</h1>
-          <p className="hero-subtitle">Connect, collaborate and celebrate from anywhere with Google Meet</p>
+          <p className="hero-subtitle">Connect, collaborate and celebrate from anywhere with We-Meet</p>
 
           <div className="action-area">
             <div className="dropdown-wrapper">

@@ -14,14 +14,14 @@ interface RemoteUsersVideoTileProps {
 }
 
 const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, videostream, audioStream, username, height, width, audioPaused }: RemoteUsersVideoTileProps) => {
-    console.log("video consumer ", user.videoConsumer)
-    console.log("video videoStream", user.videoStream)
-    console.log("video videoPaused", user.videoPaused)
-    console.log("------------------------------------")
-    console.log("audio consumer ", user.audioConsumer)
-    console.log("audio audioStream ", user.audioStream)
-    console.log("audio audioPaused ", user.audioPaused)
-    console.log("\n\n\n")
+    // console.log("video consumer ", user.videoConsumer)
+    // console.log("video videoStream", user.videoStream)
+    // console.log("video videoPaused", user.videoPaused)
+    // console.log("------------------------------------")
+    // console.log("audio consumer ", user.audioConsumer)
+    // console.log("audio audioStream ", user.audioStream)
+    // console.log("audio audioPaused ", user.audioPaused)
+    // console.log("\n\n\n")
     const videoRef = useRef<HTMLVideoElement>(null);
     const audioRef = useRef<HTMLAudioElement>(null);
 
@@ -34,7 +34,6 @@ const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, videostream, audi
             if(!videoRef.current) return;
             try {
                 await videoRef.current.play();
-                console.log("Stream playback resumed for:", username);
             } catch(e){
                 console.warn("Playback failed or interrupted:", e);
             }
