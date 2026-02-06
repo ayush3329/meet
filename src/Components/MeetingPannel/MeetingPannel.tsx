@@ -19,7 +19,7 @@ import Tasks from "../Tasks/Tasks";
 
 export default function MeetingPannel({streamRef, videoRef, username}: SFUInterface) {
   // URLS
-  const transcriptionServerURL = "wss://e0a9-203-190-154-62.ngrok-free.app/ws";
+  const transcriptionServerURL = "wss://2851-203-190-154-62.ngrok-free.app/ws";
   const sfuServerURL = "http://192.168.0.108:3000";
   
   // Refs
