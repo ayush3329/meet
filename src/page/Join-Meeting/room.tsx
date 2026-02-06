@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import './room.css'; 
 import datopicLogo from "../../assets/images/datopiclogo.png"; 
 import { CiMicrophoneOff, CiMicrophoneOn, CiVideoOff, CiVideoOn } from 'react-icons/ci';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -14,12 +13,10 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
       
   const searchParams = useSearchParams();
   const roomName = searchParams[0].get("roomid") || "";
-  console.log("Room Name ", roomName);
   const [isJoined, setIsJoined] = useState(false);
   const [username, setUsername] = useState('');
   const nav = useNavigate();
 
-    
   // Icon State
   const dispatch = useDispatch<AppDispatch>()
   const mediaControl: mediaState = useSelector((state: RootState)=> state.media)
@@ -30,7 +27,6 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
     }
   }
   
-    
   const toggleCamera = async()=>{
     if(mediaControl.camera){
         const videoTrack = streamRef.current.getVideoTracks();

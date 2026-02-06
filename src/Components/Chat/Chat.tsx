@@ -9,7 +9,7 @@ const Chat = ({toggleSidebar,  chatSection}: {toggleSidebar: (type: SidebarType)
     const [inputMessage, setInputMessage] = useState("");
 
     return (
-        <div className="sidebar-panel" style={{width: chatSection ? "300px" : "0px", opacity: 1, border: chatSection ? "1px solid #e0e0e0" : ""}}>
+        <div className="sidebar-panel" style={{width: chatSection ? "20%" : "0px", opacity: 1, border: chatSection ? "1px solid #e0e0e0" : ""}}>
             {chatSection && <>
                 <div className="sidebar-header">
                 <h5>In-call messages</h5>

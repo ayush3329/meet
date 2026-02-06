@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { convertFloat32ToInt16 } from "../utility/utility";
+import { useEffect, useRef, useState } from "react";
+import { convertFloat32ToInt16, getUserColor } from "../utility/utility";
 
-const useSocket = (url: string, stream: MediaStream, mic: boolean) => {
+interface SockerProps {
+    setTranscriptionData: React.Dispatch<React.SetStateAction<{ username: string; data: string; color: string;}[]>>,
+    url: string, 
+    stream: MediaStream,
+    mic: boolean,
+    isSfuConnectionReady: boolean,
+    setSuggestedQuestionsData: React.Dispatch<React.SetStateAction<string[]>>,
+    setTasksData: React.Dispatch<React.SetStateAction<{ assignee: string; task: string;}[]>>
+}
+
+const useSocket = ({url, stream, mic,setTranscriptionData, isSfuConnectionReady, setSuggestedQuestionsData, setTasksData}: SockerProps) : [boolean, WebSocket | null] => {
+    
     // We use refs to keep track of audio objects without re-triggering renders
     const audioContextRef = useRef<AudioContext | null>(null);
     const processorRef = useRef<ScriptProcessorNode | null>(null);
@@ -9,7 +20,7 @@ const useSocket = (url: string, stream: MediaStream, mic: boolean) => {
     const [isConnected, setIsConnected] = useState(false);
 
     useEffect(() => {
-        if (!stream) return;
+        if (!stream || !isSfuConnectionReady) return;
 
         const aiSocket = new WebSocket(url);
         aiSocket.binaryType = 'arraybuffer';
@@ -25,68 +36,82 @@ const useSocket = (url: string, stream: MediaStream, mic: boolean) => {
             setIsConnected(false);
         };
 
-        // CLEANUP: This runs when the component disappears
+        aiSocket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            console.log("Ai Response ", data)
+            if(data.type === "transcription"){
+                setTranscriptionData((prev) => [...prev, {username: data.username, data: data.text, color: getUserColor(data.uid)}]);
+            } else if(data.type === "suggest"){ 
+                setSuggestedQuestionsData([...data.questions]);
+            } else if(data.type === "action_item"){
+                // Context
+                setTasksData((prev)=>{
+                    data.data.forEach((task: {assignee: string, task: string})=>{
+                        prev.push({assignee: task.assignee, task: task.task})
+                    })
+                    return [...prev];
+                })
+            }
+        }
+
         return ()=>{
           if (aiSocket) aiSocket.close();
         }
      
-    }, [url, stream]); // Restart if URL or Stream changes
+    }, [url, stream, isSfuConnectionReady]); 
 
 
     useEffect(() => {
-    // Only run if mic is ON, stream exists, and socket is OPEN
-    if (mic && stream && socketRef.current?.readyState === WebSocket.OPEN) {
-        console.log("Creating Audio Context")
-        // 1. Force 16kHz for the AI
-        const audioContext = new AudioContext({ sampleRate: 16000 });
-        audioContextRef.current = audioContext;
+        // Only run if mic is ON, stream exists, and socket is OPEN
+        if (mic && stream && socketRef.current?.readyState === WebSocket.OPEN) {
+            console.log("Creating Audio Context")
+            // 1. Force 16kHz for the AI
+            const audioContext = new AudioContext({ sampleRate: 16000 });
+            audioContextRef.current = audioContext;
 
-        const startAudio = async () => {
-            // 2. Crucial: Browser security requires resume()
-            await audioContext.resume();
+            const startAudio = async () => {
+                // 2. Crucial: Browser security requires resume()
+                await audioContext.resume();
 
-            const source = audioContext.createMediaStreamSource(stream);
-            const processor = audioContext.createScriptProcessor(4096, 1, 1);
-            processorRef.current = processor;
+                const source = audioContext.createMediaStreamSource(stream);
+                const processor = audioContext.createScriptProcessor(4096, 1, 1);
+                processorRef.current = processor;
 
-            processor.onaudioprocess = (e: AudioProcessingEvent) => {
-                const inputData = e.inputBuffer.getChannelData(0);
-                const int16Data = convertFloat32ToInt16(inputData);
-                for(let i=0; i<10; i++){
-                  console.log(int16Data[i]);
-                }
-                
-                if (socketRef.current?.readyState === WebSocket.OPEN) {
-                    // Send the typed array directly
-                    socketRef.current.send(int16Data);
-                }
+                processor.onaudioprocess = (e: AudioProcessingEvent) => {
+                    const inputData = e.inputBuffer.getChannelData(0);
+                    const int16Data = convertFloat32ToInt16(inputData);
+                    
+                    if (socketRef.current?.readyState === WebSocket.OPEN) {
+                        // Send the typed array directly
+                        socketRef.current.send(int16Data);
+                    }
+                };
+
+                source.connect(processor);
+                processor.connect(audioContext.destination);
+                console.log("🚀 Audio streaming active at 16kHz");
             };
 
-            source.connect(processor);
-            processor.connect(audioContext.destination);
-            console.log("🚀 Audio streaming active at 16kHz");
-        };
+            startAudio();
 
-        startAudio();
-
-        return () => {
-            console.log("🛑 Stopping audio streaming...");
-            if (processorRef.current) {
-                processorRef.current.disconnect();
-                processorRef.current.onaudioprocess = null;
-            }
-            if (audioContextRef.current) {
-                audioContextRef.current.close();
-            }
-            if(!mic){
-              
-            }
-        };
-    }
+            return () => {
+                console.log("🛑 Stopping audio streaming...");
+                if (processorRef.current) {
+                    processorRef.current.disconnect();
+                    processorRef.current.onaudioprocess = null;
+                }
+                if (audioContextRef.current) {
+                    audioContextRef.current.close();
+                }
+                if(!mic){
+                
+                }
+            };
+        }
     }, [mic, stream, url]); 
 
 
-    return { isConnected, socket: socketRef.current }
+    return [ isConnected, socketRef.current ] 
 
 };
 export default useSocket;

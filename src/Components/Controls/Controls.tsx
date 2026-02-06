@@ -6,6 +6,8 @@ import { BsFillTelephoneXFill } from 'react-icons/bs';
 import { CiChat1 } from 'react-icons/ci';
 import { CgCaptions } from 'react-icons/cg';
 import { useNavigate } from 'react-router-dom';
+import { PiQuestionMark } from 'react-icons/pi';
+import { FaTasks } from 'react-icons/fa';
 
 
 interface ControlsProps {
@@ -13,7 +15,7 @@ interface ControlsProps {
   socketRef: any,
   roomId: string,
   streamRef: React.RefObject<MediaStream>,
-  setSideBar: React.Dispatch<React.SetStateAction<'none' | 'chat' | 'tasks' | 'transcription'>>
+  setSideBar: React.Dispatch<React.SetStateAction<'none' | 'chat' | 'tasks' | 'transcription' | 'suggested question'>>,
 }
 
 const Controls = ({roomId, setSideBar, videoRef, streamRef, socketRef}: ControlsProps) => {
@@ -51,6 +53,18 @@ const Controls = ({roomId, setSideBar, videoRef, streamRef, socketRef}: Controls
           }}>
             <CgCaptions size={20}/>
           </div> {/* Transcription */}
+
+          <div  className="control-btn"  onClick={() => {
+            setSideBar(prev=> prev === 'suggested question' ? 'none' : 'suggested question')
+          }}>
+            <PiQuestionMark  size={20}/>
+          </div> {/* Suggested Questions */}
+
+          <div  className="control-btn"  onClick={() => {
+            setSideBar(prev=> prev === 'tasks' ? 'none' : 'tasks')
+          }}>
+            <FaTasks size={20}/>
+          </div> {/* Tasks */}
   
 
 

@@ -1,5 +1,5 @@
 export  const video_config = {
-      frameRate: 10,          // Keep this as minimum frame rate you want (10fps)
+      frameRate: 60,          // Keep this as minimum frame rate you want (10fps)
       width: {
           min: 320,             // Minimum width lowered from 480 to 320 (QVGA)
           ideal: 320,           // Also set ideal to minimum for strict low res
