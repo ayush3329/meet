@@ -25,6 +25,7 @@ const startServer = async()=>{
 
 
 io.on('connection', (socket) => {
+
     const { roomId, username } = socket.handshake.query as { roomId: string, username: string };
 
     if (!roomId || !username) {
@@ -35,8 +36,7 @@ io.on('connection', (socket) => {
 
     console.log(`\nUser connected: ${username} (${socket.id}) in room ${roomId}`);
 
-    // Initialize User in Room
-    // Using self-executing async function to handle the join logic smoothly
+    
     (async () => {
         const { room, peer } = await roomManager.joinRoom(roomId, socket.id, username);
         //room -> Object of Room class. It holds all necessary information of a meeting Room. Like, all peers
@@ -59,7 +59,6 @@ io.on('connection', (socket) => {
         socket.on('getRouterRtpCapabilities', ({}, callback) => {
             try {
                 console.log(`${peer.name} requested getRouterRtpCapabilities`);
-                // The room logic handles the router retrieval
                 const capabilities = room.getRtpCapabilities();
                 callback(capabilities);
             } catch (e: any) {
@@ -114,8 +113,8 @@ io.on('connection', (socket) => {
             const transport = peer.getTransport(transportId);
             
             if (!transport) return callback({ error: "Transport not found" });
-            
             console.log("Transport exist")
+            
             try {                
                 const producer = await transport.produce({ kind: streamType, rtpParameters });
                 peer.addProducer(producer, kind);
@@ -124,6 +123,13 @@ io.on('connection', (socket) => {
                 
                 if(kind === "screen"){
                     console.log(`${peer.name} produced ${streamType} screen with id ${producer.id}`);
+                    if(streamType === "video") {
+                        peer.isScreenVideoSharing = true;
+                        room.screenVideoProducerId = producer.id
+                    } else {
+                        peer.isScreenAudioSharing = true;
+                        room.screenAudioProducerId = producer.id
+                    }
                 } else {
                     console.log(`${peer.name} produced ${kind} with id ${producer.id}`);
                 }
@@ -235,6 +241,18 @@ io.on('connection', (socket) => {
         // --- EVENT 8: close-producer (Explicit Close) ---
         socket.on('close-producer', ({ producerId, kind, streamType }) => {
             console.log(`Closing ${kind} (${streamType})  producer id: ${producerId}`)
+            
+            if(kind === "screen"){
+                if(streamType === "video") {
+                    peer.isScreenVideoSharing = false;
+                    room.screenVideoProducerId = null;
+                }
+                else {
+                    peer.isScreenAudioSharing = false;
+                    room.screenAudioProducerId = null;
+                }
+            }
+
             const producer = peer.getProducer(producerId);
             if (producer) {
                 producer.close();
@@ -272,7 +290,6 @@ io.on('connection', (socket) => {
 
         // --- EVENT 11: getProducers ---
         socket.on('getProducers', ({ roomId }, callback) => {
-            // Logic moved to Room class helper
             const producerList = room.getProducerListForPeer(socket.id);
             console.log("Sending existing producers", producerList.length);
             callback(producerList);
@@ -281,11 +298,21 @@ io.on('connection', (socket) => {
         // --- EVENT 12: Disconnect ---
         socket.on('disconnect', () => {
             console.log(`Disconnecting: ${username}`);
+            
+            if(peer.isScreenVideoSharing){
+                socket.to(roomId).emit("producer-closed", { socketId: socket.id, kind: "screen", streamType: "video" });
+                room.screenVideoProducerId = null;
+            } else if(peer.isScreenAudioSharing) {
+                socket.to(roomId).emit("producer-closed", { socketId: socket.id, kind: "screen", streamType: "audio" });
+                room.screenAudioProducerId = null;
+            }
+
             roomManager.leaveRoom(roomId, socket.id); // Handles all cleanup logic
             socket.to(roomId).emit('user-left', { socketId: socket.id, username });
+
         });
 
-    })(); // End async init
+    })(); 
 });
 
 startServer();

@@ -1,4 +1,4 @@
-import { Router, WebRtcTransport } from "mediasoup/node/lib/types";
+import { Producer, Router, WebRtcTransport } from "mediasoup/node/lib/types";
 import { Peer } from "./Peer";
 import  config  from "../configs/mediaSoup-config";
 
@@ -7,6 +7,10 @@ export class Room {
     public router: Router;
     public peers = new Map<string, Peer>();
     public adminPeerId: string | null = null;
+
+    public screenVideoProducerId: string | null = null
+    public screenAudioProducerId: string | null = null
+
 
     constructor(roomId: string, router: Router, adminPeerId: string | null = null) {
         this.id = roomId;
@@ -60,7 +64,7 @@ export class Room {
     }
 
     getProducerListForPeer(socketId: string) {
-        const producerList: { producerId: string, kind: string, socketId: string, username: string }[] = [];
+        const producerList: { producerId: string, kind: string, socketId: string, username: string, streamType: string }[] = [];
         this.peers.forEach((peer) => {
             if (peer.id !== socketId) {
                 peer.producers.forEach((producer) => {
@@ -68,7 +72,9 @@ export class Room {
                         producerId: producer.producer.id, 
                         kind: producer.kind, 
                         socketId: peer.id,
-                        username: peer.name
+                        username: peer.name,
+                        streamType: producer.producer.id === this.screenVideoProducerId ? "video" : 
+                        producer.producer.id === this.screenAudioProducerId ? "audio" : producer.kind
                     });
                 });
             }

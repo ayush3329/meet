@@ -8,6 +8,9 @@ export class Peer {
     public producers = new Map<string, {producer: Producer, kind: string}>();
     public consumers = new Map<string, {consumer: Consumer, kind: string}>();
 
+    public isScreenVideoSharing: boolean = false
+    public isScreenAudioSharing: boolean = false
+
     constructor(socketId: string, name: string) {
         this.id = socketId;
         this.name = name;
