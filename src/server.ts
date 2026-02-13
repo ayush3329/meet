@@ -14,8 +14,9 @@ const roomManager = new RoomManager();
 const startServer = async()=>{
   try{
     await roomManager.initialize();
+
     httpServer.listen(3000, () => {
-            console.log(`Mediasoup Server running on port ${3000}`);
+        console.log(`Mediasoup Server running on port ${3000}`);
     });
   } catch(err){
 
@@ -32,7 +33,7 @@ io.on('connection', (socket) => {
         return;
     }
 
-    console.log(`User connected: ${username} (${socket.id}) in room ${roomId}`);
+    console.log(`\nUser connected: ${username} (${socket.id}) in room ${roomId}`);
 
     // Initialize User in Room
     // Using self-executing async function to handle the join logic smoothly
@@ -106,31 +107,40 @@ io.on('connection', (socket) => {
         });
 
         // --- EVENT 5: transport-produce ---
-        socket.on('transport-produce', async ({ kind, rtpParameters, transportId }, callback) => {
+        socket.on('transport-produce', async ({ kind, rtpParameters, transportId, streamType }, callback) => {
+            
+            console.log("kind: ", kind, " stream: ", streamType)
+            
             const transport = peer.getTransport(transportId);
+            
             if (!transport) return callback({ error: "Transport not found" });
-
-            try {
-                const producer = await transport.produce({ kind, rtpParameters });
-                
+            
+            console.log("Transport exist")
+            try {                
+                const producer = await transport.produce({ kind: streamType, rtpParameters });
                 peer.addProducer(producer, kind);
-                
-                // Save the kind mapping in the peer (if needed for later lookups)
-                // The Peer class handles the storage logic.
 
-                console.log(`${peer.name} produced ${kind} with id ${producer.id}`);
+                console.log("Produer created and saved")
+                
+                if(kind === "screen"){
+                    console.log(`${peer.name} produced ${streamType} screen with id ${producer.id}`);
+                } else {
+                    console.log(`${peer.name} produced ${kind} with id ${producer.id}`);
+                }
 
                 // Notify Room
                 socket.to(roomId).emit('new-producer', {
                     producerId: producer.id,
                     kind,
                     socketId: socket.id,
-                    username: peer.name
+                    username: peer.name,
+                    streamType
                 });
 
                 producer.on('@close', () => {
-                    console.log('Producer transport closed');
+                    console.log(kind,' Producer transport closed');
                     producer.close();
+                    socket.to(roomId).emit("screen-pause")
                 });
                 
                 // try{
@@ -145,16 +155,23 @@ io.on('connection', (socket) => {
                 // } catch(err){
                 //     console.log(peer.name,": ", kind, "Package inspection issue ", err)
                 // }
+
                 callback({ id: producer.id, kind });
 
             } catch (e: any) {
+                console.log("error ", e.message)
                 callback({ error: e.message });
             }
         });
 
         // --- EVENT 6: consume ---
-        socket.on('consume', async ({ producerId, rtpCapabilities, kind, consumerTransportId }, callback) => {
-            console.log(`${peer.name} wants to consume ${kind}`);
+        socket.on('consume', async ({ producerId, rtpCapabilities, kind, consumerTransportId, streamType }, callback) => {
+            
+            if(kind === "screen"){
+                console.log(`${peer.name} wants to consume ${kind}'s ${streamType} stream`);
+            } else{
+                console.log(`${peer.name} wants to consume ${kind}`);
+            }
 
             try {
                 // 1. Find producer (Using Room instead of Global Map)
@@ -216,14 +233,15 @@ io.on('connection', (socket) => {
         });
 
         // --- EVENT 8: close-producer (Explicit Close) ---
-        socket.on('close-producer', ({ producerId, kind }) => {
+        socket.on('close-producer', ({ producerId, kind, streamType }) => {
+            console.log(`Closing ${kind} (${streamType})  producer id: ${producerId}`)
             const producer = peer.getProducer(producerId);
             if (producer) {
                 producer.close();
                 peer.producers.delete(producerId); // Explicit cleanup
                 
                 // Notify Room
-                socket.to(roomId).emit("producer-closed", { producerId, socketId: socket.id, kind });
+                socket.to(roomId).emit("producer-closed", { socketId: socket.id, kind, streamType });
                 console.log(`Closed producer ${producerId}`);
             }
         });

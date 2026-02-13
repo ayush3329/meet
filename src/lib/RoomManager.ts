@@ -104,7 +104,7 @@ export class RoomManager {
 
             worker.on('died', () => {
                 console.error(`Worker ${worker.pid} died. Exiting...`);
-                process.exit(1); 
+                // process.exit(1); 
             });
 
             this.workers.push(worker);
