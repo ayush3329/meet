@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import datopicLogo from "../../assets/images/datopiclogo.png"; 
 import { CiMicrophoneOff, CiMicrophoneOn, CiVideoOff, CiVideoOn } from 'react-icons/ci';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -9,23 +9,28 @@ import { turnOnCamera, turnOnMic, turnOffCamera, turnOffMic } from "../../redux/
 import MeetingPannel from '../../Components/MeetingPannel/MeetingPannel';
 import { video_config } from '../../utility/configs';
 
-const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement | null>, streamRef: React.RefObject<MediaStream>}) => {
-      
+const Room = () => {
+  
+  const nav = useNavigate();
   const searchParams = useSearchParams();
   const roomName = searchParams[0].get("roomid") || "";
+
+  const streamRef = useRef(new MediaStream()); // It holds audio and video track of Host (You) User  
+  
   const [isJoined, setIsJoined] = useState(false);
   const [username, setUsername] = useState('');
-  const nav = useNavigate();
+
+  const localVideoRef = useRef<HTMLVideoElement>(null);
 
   // Icon State
   const dispatch = useDispatch<AppDispatch>()
   const mediaControl: mediaState = useSelector((state: RootState)=> state.media)
 
-  const ensureStreamLinked = ()=>{
-    if(videoRef.current && videoRef.current.srcObject !== streamRef.current){
-        videoRef.current.srcObject = streamRef.current;
+  useEffect(() => {
+    if (localVideoRef.current && streamRef) {
+      localVideoRef.current.srcObject = streamRef.current;
     }
-  }
+  }, []);
   
   const toggleCamera = async()=>{
     if(mediaControl.camera){
@@ -38,10 +43,9 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
     } else{
         try{
             const newStream = await navigator.mediaDevices.getUserMedia({video: video_config});
-            const newTrack = newStream.getVideoTracks()[0];
+            const videoTrack = newStream.getVideoTracks()[0];
             
-            streamRef.current.addTrack(newTrack);
-            ensureStreamLinked();
+            streamRef.current.addTrack(videoTrack);
             dispatch(turnOnCamera());
         } catch(err){
             console.error("Camera access denied", err);
@@ -61,10 +65,9 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
       } else{
           try{
               const newStream = await navigator.mediaDevices.getUserMedia({audio: true});
-              const newTrack = newStream.getAudioTracks()[0];
+              const audioTrack = newStream.getAudioTracks()[0];
               
-              streamRef.current.addTrack(newTrack);
-              ensureStreamLinked();
+              streamRef.current.addTrack(audioTrack);
               dispatch(turnOnMic());
 
           } catch(err){
@@ -91,21 +94,12 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
   useEffect(()=>{
     if(!roomName){
       nav("/landing");
-    }
+    } 
   }, [])
 
-
-  useEffect(()=>{
-    if (videoRef.current && streamRef.current) {
-      videoRef.current.srcObject = streamRef.current;
-    }
-    return()=>{
-      videoRef.current = null;
-    }
-  }, [])
 
   if(isJoined){
-    return <MeetingPannel streamRef={streamRef} videoRef={videoRef} username={username}/>
+    return <MeetingPannel streamRef={streamRef} username={username}/>
   }
 
 
@@ -132,7 +126,7 @@ const Room = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement
               
               <div className="video-preview-frame">
                 
-              <video ref={videoRef} muted={true} autoPlay playsInline className="video-feed" 
+              <video ref={localVideoRef} muted={true} autoPlay playsInline className="video-feed" 
                 style={{display: `${mediaControl.camera ? "block" : "none"}`}}/>
 
                 {

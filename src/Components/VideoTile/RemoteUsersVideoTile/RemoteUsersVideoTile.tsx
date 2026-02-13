@@ -5,8 +5,8 @@ interface RemoteUsersVideoTileProps {
   videostream: MediaStream | null,
   audioStream: MediaStream | null, // Added this
   username: string,
-  height: number,
-  width: number,
+  height: string,
+  width: string,
   avatarColor: string, 
   videoPaused: boolean,
   audioPaused: boolean,
@@ -14,14 +14,6 @@ interface RemoteUsersVideoTileProps {
 }
 
 const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, videostream, audioStream, username, height, width, audioPaused }: RemoteUsersVideoTileProps) => {
-    // console.log("video consumer ", user.videoConsumer)
-    // console.log("video videoStream", user.videoStream)
-    // console.log("video videoPaused", user.videoPaused)
-    // console.log("------------------------------------")
-    // console.log("audio consumer ", user.audioConsumer)
-    // console.log("audio audioStream ", user.audioStream)
-    // console.log("audio audioPaused ", user.audioPaused)
-    // console.log("\n\n\n")
     const videoRef = useRef<HTMLVideoElement>(null);
     const audioRef = useRef<HTMLAudioElement>(null);
 
@@ -54,7 +46,7 @@ const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, videostream, audi
     }, [audioStream, audioPaused]);
     
     return (
-        <div className='tile' style={{ width: `${width}px`, height: `${height}px`}}>
+        <div className='tile' style={{ width: width, height: height}}>
         
             {/* Video Feed */}
             
@@ -71,15 +63,6 @@ const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, videostream, audi
                 </div>
             }
 
-
-
-            {/* {stream && !videoPaused ? (
-                <video ref={videoRef} muted={true} autoPlay playsInline className="video-feed" />
-            ) : (
-                <div className="no-video-placeholder" style={{width: '100%', height: '100%', display:'flex', alignItems:'center', justifyContent:'center', color: 'white', backgroundColor: tileColor}}>
-                    <div className="avatar" style={{fontSize: '2rem', backgroundColor: avatarColor}}>{username.charAt(0).toUpperCase()}</div>
-                </div>
-            )} */}
 
             {/* Audio Element (Hidden) */}
             <audio ref={audioRef} autoPlay />

@@ -6,17 +6,12 @@ import { turnOffCamera, turnOnCamera } from '../../redux/states/media-controls/m
 import { useEffect } from 'react';
 import { video_config } from '../../utility/configs';
 
-const Camera = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement | null>, streamRef: React.RefObject<MediaStream>}) => {
+const Camera = ({streamRef}: { streamRef: React.RefObject<MediaStream>}) => {
     
     const dispatch = useDispatch<AppDispatch>()
     const mediaControl: mediaState = useSelector((state: RootState)=> state.media);
  
-    const ensureStreamLinked = ()=>{
-        if(videoRef.current && videoRef.current.srcObject !== streamRef.current){
-            videoRef.current.srcObject = streamRef.current;
-        }
-    }
-    
+
     const toggleCamera = async()=>{
       
         if(mediaControl.camera){
@@ -41,10 +36,6 @@ const Camera = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoEleme
         }
         
     }
-
-    useEffect(()=>{
-        if(mediaControl.camera) ensureStreamLinked();
-    }, [mediaControl.camera])
 
 
     return (

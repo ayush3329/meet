@@ -16,30 +16,45 @@ import Transcription from "../Transcription/Transcription";
 import useSocket from "../../Hooks/useSocket";
 import SuggestedQuestion from "../Sidebar-Sections/SuggestedQuestion/SuggestedQuestion";
 import Tasks from "../Tasks/Tasks";
+import Screen from "../Screen-Share/Screen";
 
-export default function MeetingPannel({streamRef, videoRef, username}: SFUInterface) {
-  // URLS
-  const transcriptionServerURL = "wss://2851-203-190-154-62.ngrok-free.app/ws";
-  const sfuServerURL = "http://192.168.0.108:3000";
+export default function MeetingPannel({streamRef, username}: SFUInterface) {
+
+  const transcriptionServerURL = "";
+  // const transcriptionServerURL = "wss://2851-203-190-154-62.ngrok-free.app/ws";
+  const sfuServerURL = "http://127.0.0.1:3000";
   
   // Refs
   const deviceRef = useRef(new Device());
   const containerRef = useRef<HTMLDivElement>(null);
+
   const sendTransportRef = useRef<any>(null);
   const recvTransportRef = useRef<any>(null);
+
   const videoProducerRef = useRef<any>(null);  
   const audioProducerRef = useRef<any>(null);
+
+  const screenVideoProducerRef = useRef<any>(null);
+  const screenAudioProducerRef = useRef<any>(null);
+  
+  const screenVideoConsumerRef = useRef<any>(null);
+  const screenAudioConsumerRef = useRef<any>(null);
+  
   const statsIntervalRef = useRef<any>(null);
-  const socketRef = useRef<Socket | null>(null); 
+  const socketRef = useRef<Socket | null>(null);
+
+  const screenStreamRef = useRef<MediaStream>(new MediaStream());
 
   const [searchParams] = useSearchParams();
   const roomId = searchParams.get("roomid") || null;
 
   const dispatch = useDispatch<AppDispatch>();
+
   const mediaControl: mediaState = useSelector((state: RootState) => state.media);
-
-
+  
+  
   // State Variables
+  const [isScreenActive, setIsScreenActive] = useState<{producer: "host" | "remote" | "none", active: boolean}>({producer: "none", active: false});
   const [tileSize, setTileSize] = useState({ width: 909, height: 511.3125 });
   const [remoteUsers, setRemoteUsers] = useState<RemotePeer[]>([]);
   const [isTransportReady, setIsTransportReady] = useState(false);
@@ -47,6 +62,7 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
   const [questionsContex, setQuestionsContext] = useState<string>("");
   const [sideBar, setSideBar] = useState<'chat' | 'transcription' | 'tasks' | 'suggested question' | 'none'>('none');
   const [isMeetingHost, setIsMeetingHost] = useState(false);
+  
   const [transcriptionData, setTranscriptionData] = useState<{username: string, data: string, color: string}[]>([
     
     // {username: "Alice", data: "Welcome to the meeting! Let's discuss the project updates and blockers.", color: getUserColor("Alice")},
@@ -70,6 +86,7 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
     // {username: "Sybil", data: "Let's make sure to have a clear plan for the next sprint and set achievable goals for the team.", color: getUserColor("Sybil")},
     // {username: "Trent", data: "I have some concerns about the security implications of the new feature we're developing, and we should discuss how to address those.", color: getUserColor("Trent")},
   ]);
+
   const [suggestedQuestionsData, setSuggestedQuestionsData] = useState<string[]>([
     // "Could you clarify if the instances mentioned are for production or testing, as that affects cost priorities?",
     // "Do we have performance metrics to ensure T2 micro instances meet our needs before switching from large instances?",
@@ -100,7 +117,7 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
   ])
 
   const [isTranscriptionServerReady, transcriptionSocket] = useSocket({
-    url: `${transcriptionServerURL}?username=${username}&meetingId=${roomId}&uId=${socketRef.current?.id || ""}`,
+    url: !transcriptionServerURL ? "" : `${transcriptionServerURL}?username=${username}&meetingId=${roomId}&uId=${socketRef.current?.id || ""}`,
     mic: mediaControl.mic,
     stream: streamRef.current as MediaStream,
     setTranscriptionData,
@@ -109,22 +126,37 @@ export default function MeetingPannel({streamRef, videoRef, username}: SFUInterf
     setTasksData
   });
 
+  const removeScreenStreams = (streamType: "video" | "audio")=>{
+    console.log("removeScreenStreams video: ",screenStreamRef.current.getVideoTracks().length, " audio: ", screenStreamRef.current.getAudioTracks().length )
+    
+    if(screenStreamRef.current.getVideoTracks().length > 0 && streamType === "video"){
+      console.log("Video Track exist")
+      screenStreamRef.current.removeTrack(screenStreamRef.current.getVideoTracks()[0]);
+    }
 
-useEffect(() => {
-  if(transcriptionData.length > 0){ 
-    console.log("TranscriptionData ", transcriptionData)
+    if(screenStreamRef.current.getAudioTracks().length > 0 && streamType === "audio"){
+      console.log("Audio Track exist")
+      screenStreamRef.current.removeTrack(screenStreamRef.current.getAudioTracks()[0]);
+    }
+
   }
-}, [transcriptionData]);
 
-useEffect(()=>{
-  if(suggestedQuestionsData.length > 0){
-    console.log("Suggested Questions Data ", suggestedQuestionsData)
-  } 
-}, [suggestedQuestionsData])
+  
 
+  // Logs
+  useEffect(() => {
+    if(transcriptionData.length > 0){ 
+      console.log("TranscriptionData ", transcriptionData)
+    }
+  }, [transcriptionData]);
 
+  useEffect(()=>{
+    if(suggestedQuestionsData.length > 0){
+      console.log("Suggested Questions Data ", suggestedQuestionsData)
+    } 
+  }, [suggestedQuestionsData])
 
-  // --- Layout Calculation Logic ---
+  // Calculation Logic
   const calculateLayout = () => {
       const UserCount = remoteUsers.length + 1;
       if (UserCount === 0 || !containerRef.current) return;
@@ -160,7 +192,7 @@ useEffect(()=>{
       setTileSize({ width: bestWidth, height: bestHeight });
   };
 
-  // --- Optimized Resize Observer ---
+  // Optimized Resize Observer 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -183,19 +215,16 @@ useEffect(()=>{
     };
   }, [remoteUsers.length, sideBar]); 
 
-  // --- Socket and Mediasoup Logic ---
+
+  // Socket 
   const emit = (type: string, data = {}) => {
     return new Promise((resolve) => {
       socketRef.current?.emit(type, data, resolve);
     });
   };
 
-  const ensureStreamLink = ()=>{
-    if(videoRef.current && videoRef.current.srcObject !== streamRef.current){
-      videoRef.current.srcObject = streamRef.current
-    }
-  }
 
+  // Start and Resume Video Stream of Host User
   const startVideoBroadcast = async () => {
     if (!streamRef.current || !sendTransportRef.current) return;
     const videoTrack = streamRef.current.getVideoTracks()[0];
@@ -211,14 +240,29 @@ useEffect(()=>{
     try {
       const videoProducer = await sendTransportRef.current.produce({ 
         track: videoTrack,
-        appData: { kind: "video" }
+        appData: { kind: "video", streamType: "video" }
       });
       videoProducerRef.current = videoProducer;
     } catch (err) {
       console.error("Failed to publish video", err);
     }
   };
+  
+  // Start Screen Sharing for Host User
+  const startScreenBroadcast = async(track: MediaStreamTrack, type: "audio" | "video")=>{
+    console.log("startScreenBroadcast")
+    if(!screenStreamRef.current || !sendTransportRef.current) return;
 
+    const screenProducer = await sendTransportRef.current.produce({
+      track: track,
+      appData: {kind: "screen", streamType: type}
+    })
+
+    if(type === "video") screenVideoProducerRef.current = screenProducer
+    else screenAudioProducerRef.current = screenProducer
+  }
+
+  // Start and resume Audio Strem of Host User
   const startAudioBroadcast = async () => {
     if (!streamRef.current || !sendTransportRef.current) return;
     const audioTrack = streamRef.current.getAudioTracks()[0];
@@ -227,7 +271,7 @@ useEffect(()=>{
     if (audioProducerRef.current && !audioProducerRef.current.closed){
        await audioProducerRef.current.replaceTrack({ track: audioTrack });
        await audioProducerRef.current.resume();
-       await emit("resume-stream", { kind: "audio" });
+       await emit("resume-stream", { kind: "audio", streamType: "audio" });
        return;
     } 
     try {
@@ -241,6 +285,7 @@ useEffect(()=>{
     }
   };
   
+  // Stop Audio and Video Stream of Host User
   const stopHardwareTrack = (kind: 'video' | 'audio') => {
     const stream = streamRef.current as MediaStream;
     if (!stream) return;
@@ -249,8 +294,31 @@ useEffect(()=>{
         track.stop();
         stream.removeTrack(track); 
     });
-    ensureStreamLink();
+    // ensureStreamLink();
   };
+
+  // Stop Screen Stream
+  const stopScreenStream = async (kind: "video" | "audio") => {
+
+    if(kind === "video"){
+      console.log("Close Screen Video Producer")
+      removeScreenStreams("video");
+      const id = screenVideoProducerRef.current.id;
+      screenVideoProducerRef.current.close();
+      screenVideoProducerRef.current = null;
+      console.log("screenVideoProducerRef.current ", screenVideoProducerRef.current);
+      await emit("close-producer", { producerId: id, kind: "screen", streamType: "video" });
+    } else {
+      console.log("Close Screen Audio Producer")
+      removeScreenStreams("audio");
+      const id = screenAudioProducerRef.current.id;
+      screenAudioProducerRef.current.close();
+      screenAudioProducerRef.current = null;
+      console.log("screenAudioProducerRef.current ", screenAudioProducerRef.current)
+      await emit("close-producer", { producerId: id, kind: "screen", streamType: "audio" });
+    }
+  }
+
 
   const handleTurnOffCamera = async () => {
     if (videoProducerRef.current) {
@@ -269,6 +337,11 @@ useEffect(()=>{
     }
     dispatch(turnOffMic());
   };
+
+
+
+
+/*-------------------------------------------Pause and Resume Remote Audio and Video Stream ----------------------------------------*/
 
   const pauseRemoteStream = (socketId: string, kind: string)=>{
     setRemoteUsers((prev)=> prev.map(user=> {
@@ -299,52 +372,10 @@ useEffect(()=>{
     }));
   };
 
-  const createProduceTransport = async () => {
-    const data: any = await emit("createWebRtcTransport", { sender: true, roomId });
-    const transport = deviceRef.current.createSendTransport(data.params);
-    sendTransportRef.current = transport;
 
-    transport.on("connect", ({ dtlsParameters }, callback, errback) => {
-      emit("producer-transport-connect", { dtlsParameters, transportId: transport.id })
-        .then(callback).catch(errback);
-    });
 
-    transport.on("produce", ({ rtpParameters, appData }, callback, errback) => {
-      emit("transport-produce", { kind: appData.kind, rtpParameters, transportId: transport.id })
-        .then(({ id }: any) => callback({ id }))
-        .catch(errback);
-    });
-  };
 
-  const createConsumeTransport = async () => {
-    const data: any = await emit("createWebRtcTransport", { sender: false, roomId });
-    const transport = deviceRef.current.createRecvTransport(data.params);
-    recvTransportRef.current = transport;
-
-    transport.on("connect", ({ dtlsParameters }, callback, errback) => {
-      emit("consumer-transport-connect", { dtlsParameters, transportId: transport.id })
-        .then(callback).catch(errback);
-    });
-  };
-  
-  const init = async () => {
-    try {
-      const routerRtpCapabilities = await emit("getRouterRtpCapabilities", { roomId });
-      if (!deviceRef.current.loaded) {
-        await deviceRef.current.load({ routerRtpCapabilities: routerRtpCapabilities as any });
-      }
-      await createProduceTransport();
-      await createConsumeTransport();
-      setIsTransportReady(true);
-
-      const existingProducers: any = await emit("getProducers", { roomId });
-      for (const producerData of existingProducers) {
-        await consumeStream(producerData.producerId, producerData.socketId, producerData.username, producerData.kind);
-      }
-    } catch (error) {
-      console.error("Init failed:", error);
-    }
-  };
+/*-------------------------------------------Consume Audio, Video and Screen stream---------------------------------------------------*/
 
   const consumeStream = async (producerId: string, socketId: string, username: string, kind: string) => {
     const { rtpCapabilities } = deviceRef.current;
@@ -394,7 +425,49 @@ useEffect(()=>{
         }];
     });
   };
- 
+
+  const consumerScreenStream = async(producerId: string, socketId: string, username: string, kind: string, streamType: string)=>{
+     
+    const { rtpCapabilities } = deviceRef.current;
+
+    const data: any = await emit("consume", {
+      producerId, 
+      rtpCapabilities, 
+      kind,
+      consumerTransportId: recvTransportRef.current.id,
+      streamType
+    });
+
+    const screenConsumer = await recvTransportRef.current.consume({
+      id: data.params.id,
+      producerId: data.params.producerId,
+      kind: data.params.kind,
+      rtpParameters: data.params.rtpParameters,
+    });
+    
+    const stream = new MediaStream([screenConsumer.track]);
+
+    if(streamType === "video") {
+      screenVideoConsumerRef.current = screenConsumer;
+      screenStreamRef.current.addTrack(stream.getVideoTracks()[0]);
+      console.log("Consuming Screen Video stream ")
+    } else {
+      screenAudioConsumerRef.current = screenConsumer;
+      screenStreamRef.current.addTrack(stream.getAudioTracks()[0]);
+      console.log("Consuming Screen Audio stream ")
+    }
+
+    socketRef.current?.emit("consumer-resume", { serverConsumerId: data.params.id, kind }); 
+
+    setIsScreenActive({producer: "remote", active: true});
+
+  }
+
+
+
+
+/*-------------------------------------------Closing Video, Audio, Screen Video & Audio Producers-------------------------------------*/
+
   const closeConsumer = (socketId: string, kind: string) => {
       setRemoteUsers(prev => prev.map(user => {
           if (user.socketId === socketId) {
@@ -414,6 +487,27 @@ useEffect(()=>{
       }));
   };
 
+
+  const closeScreenConsumer = async(streamType: string)=>{
+
+    if(streamType === "video"){
+      await screenVideoConsumerRef.current.close();
+      screenVideoConsumerRef.current = null;
+      setIsScreenActive({active: false, producer: "none"});
+      removeScreenStreams("video");
+    } else{
+      await screenAudioConsumerRef.current.close();
+      screenAudioConsumerRef.current = null;
+      setIsScreenActive({active: false, producer: "none"});
+      removeScreenStreams("audio");
+    }
+
+  }
+
+
+
+
+
   const removePeer = (socketId: string) => {
       setRemoteUsers(prev => {
           const user = prev.find(u => u.socketId === socketId);
@@ -425,7 +519,87 @@ useEffect(()=>{
       });
   };
 
-  useEffect(() => {
+
+
+
+/*-------------------------------------------Producer Transport and Consumer Transport ---------------------------------------------*/
+
+  const createProduceTransport = async () => {
+    const data: any = await emit("createWebRtcTransport", { sender: true, roomId });
+    const transport = deviceRef.current.createSendTransport(data.params);
+    sendTransportRef.current = transport;
+
+    transport.on("connect", ({ dtlsParameters }, callback, errback) => {
+      emit("producer-transport-connect", { dtlsParameters, transportId: transport.id })
+        .then(callback).catch(errback);
+    });
+
+    transport.on("produce", ({ rtpParameters, appData }, callback, errback) => {
+      emit("transport-produce", { kind: appData.kind, rtpParameters, transportId: transport.id, 
+        streamType: appData.kind === "screen" ? appData.streamType : appData.kind 
+      }).then(({ id }: any) => callback({ id }))
+      .catch(errback);
+    });
+  };
+
+  const createConsumeTransport = async () => {
+    const data: any = await emit("createWebRtcTransport", { sender: false, roomId });
+    const transport = deviceRef.current.createRecvTransport(data.params);
+    recvTransportRef.current = transport;
+
+    transport.on("connect", ({ dtlsParameters }, callback, errback) => {
+      emit("consumer-transport-connect", { dtlsParameters, transportId: transport.id })
+        .then(callback).catch(errback);
+    });
+  };
+  
+
+
+  const init = async () => {
+    try {
+      const routerRtpCapabilities = await emit("getRouterRtpCapabilities", { roomId });
+      if (!deviceRef.current.loaded) {
+        await deviceRef.current.load({ routerRtpCapabilities: routerRtpCapabilities as any });
+      }
+      await createProduceTransport();
+      await createConsumeTransport();
+      setIsTransportReady(true);
+
+      const existingProducers: any = await emit("getProducers", { roomId });
+      for (const producerData of existingProducers) {
+        console.log("Producer-> ", producerData.kind, " ", producerData.streamType)
+        if(producerData.kind === "screen"){
+          await consumerScreenStream(producerData.producerId, producerData.socketId, producerData.username, 
+            producerData.kind, producerData.streamType
+          )
+        } else{
+          await consumeStream(producerData.producerId, producerData.socketId, producerData.username, producerData.kind);
+        }
+      }
+    } catch (error) {
+      console.error("Init failed:", error);
+    }
+  };
+
+    useEffect(()=>{
+      console.log("isScreen ", isScreenActive.active, " ", isScreenActive.producer)
+        if(isScreenActive.active && isScreenActive.producer === "host"){
+          
+          const videoTrack = screenStreamRef.current.getVideoTracks()[0];
+          console.log(videoTrack, " ", screenVideoProducerRef.current)
+          if(videoTrack !== undefined && !screenVideoProducerRef.current) startScreenBroadcast(videoTrack, "video");
+
+          const audioTracks = screenStreamRef.current.getAudioTracks()[0];
+          console.log(audioTracks, " ", screenAudioProducerRef.current)
+          if(audioTracks !== undefined && !screenAudioProducerRef.current) startScreenBroadcast(audioTracks, "audio")
+          
+      } else if(!isScreenActive.active && isScreenActive.producer === "none"){
+          if(screenVideoProducerRef.current) stopScreenStream("video");
+          if(screenAudioProducerRef.current) stopScreenStream("audio");
+      }
+    }, [isScreenActive.active])
+
+    useEffect(() => {
       socketRef.current = io(sfuServerURL,{
         query: { username, roomId },
       });
@@ -467,12 +641,22 @@ useEffect(()=>{
          removePeer(socketId);
       });
 
-      socketRef.current.on("new-producer", ({ producerId, socketId, kind, username }) => {
-        consumeStream(producerId, socketId, username, kind);
+      socketRef.current.on("new-producer", ({ producerId, socketId, kind, username, streamType }) => {
+        console.log("New Producer ", kind, " ", streamType)
+        if(kind === "screen"){
+          consumerScreenStream(producerId, socketId, username, kind, streamType)
+        } else{
+          consumeStream(producerId, socketId, username, kind);
+        }
       });
 
-      socketRef.current.on("producer-closed", ({ socketId, kind }) => {
-         closeConsumer(socketId, kind);
+      socketRef.current.on("producer-closed", ({ socketId, kind, streamType }) => {
+        console.log(kind, " producer closed ", streamType)
+        if(kind === "screen"){
+          closeScreenConsumer(streamType);
+        } else{
+          closeConsumer(socketId, kind);
+        }
       });
 
       socketRef.current.on("remote-producer-paused", ({socketId, kind})=>{
@@ -492,53 +676,77 @@ useEffect(()=>{
       recvTransportRef.current?.close();
       if(statsIntervalRef.current) clearInterval(statsIntervalRef.current);
     };
-  }, []);
+    }, []);
 
-  useEffect(() => {
-    ensureStreamLink();
-    if (mediaControl.camera && isTransportReady) startVideoBroadcast();
-    else if (!mediaControl.camera && videoProducerRef.current) handleTurnOffCamera();
-  }, [mediaControl.camera, isTransportReady]);
+    useEffect(() => {
+      if (mediaControl.camera && isTransportReady) startVideoBroadcast();
+      else if (!mediaControl.camera && videoProducerRef.current) handleTurnOffCamera();
+    }, [mediaControl.camera, isTransportReady]);
 
-  useEffect(() => {
-    ensureStreamLink();
-    if (mediaControl.mic && isTransportReady) startAudioBroadcast();
-    else if (!mediaControl.mic && audioProducerRef.current) handleTurnOffMic();
-  }, [mediaControl.mic, isTransportReady]);
+    useEffect(() => {
+      if (mediaControl.mic && isTransportReady) startAudioBroadcast();
+      else if (!mediaControl.mic && audioProducerRef.current) handleTurnOffMic();
+    }, [mediaControl.mic, isTransportReady]);
 
   if(!isConnectionReady){
-    return <div style={{ height: "100vh", width: "100vw", backgroundColor: "#202124", display: "flex", justifyContent: "center", alignItems: "center", color: "white", fontSize: "24px" }}>Connecting...</div>
+    return <div style={{ 
+      height: "100vh", 
+      width: "100vw", 
+      backgroundColor: "#202124", 
+      display: "flex", 
+      justifyContent: "center", 
+      alignItems: "center", 
+      color: "white", 
+      fontSize: "24px" }}>Connecting...</div>
   }
 
   return (
     <div className='main-cont'>
-      <div className='wrapper'>
-        <div className='main-section' ref={containerRef}>
+      <div className='wrapper'>        
+        {
+          isScreenActive.active ? // Screen Sharing is in progress
+          <Screen 
+            screenStreamRef={screenStreamRef.current}
+            remoteUsers={remoteUsers}
+            streamRef={streamRef}
+            hostId={socketRef.current?.id || "You"}
+            isScreenActive={isScreenActive}
+          /> 
+          :
+           <div className='main-section' ref={containerRef}>
             <HostVideoTile 
               avatarColor={getUserColor(socketRef.current?.id || "You")}
               remoteUser={remoteUsers.length}
-              height={tileSize.height}
-              width={tileSize.width}
+              height={`${tileSize.height}px`}
+              width={`${tileSize.width}px`}
               username="You"
-              videoRef={videoRef}
+              streamRef={streamRef}
+              isScreenActive={isScreenActive.active}
             />
 
             {remoteUsers.map((user) => (
                 <RemoteUsersVideoTile 
+                    username={user.username} 
                     user={user}
-                    videoPaused={user.videoPaused}
                     avatarColor={getUserColor(user.socketId)}
                     key={user.socketId}
-                    height={tileSize.height}
-                    width={tileSize.width}
+                    
+                    height={`${tileSize.height}px`}
+                    width={`${tileSize.width}px`}
+
+                    videoPaused={user.videoPaused}
                     videostream={user.videoStream} 
+                    
                     audioStream={user.audioStream}
                     audioPaused={user.audioPaused}
-                    username={user.username} 
+                    
                 />
             ))}
         </div>
 
+        }
+
+        
         <Chat toggleSidebar={setSideBar} chatSection={sideBar === "chat"}/>
         <Transcription toggleSidebar={setSideBar} transcriptionSection={sideBar === "transcription"}
           transcriptionData={transcriptionData}
@@ -557,9 +765,11 @@ useEffect(()=>{
       <Controls 
           setSideBar={setSideBar}
           socketRef={socketRef} 
-          videoRef={videoRef} 
           roomId={roomId || ""}
           streamRef={streamRef}
+          screenStreamRef={screenStreamRef}
+          setIsScreenActive={setIsScreenActive}
+          isScreenActive={isScreenActive}
       />
     </div>
   );

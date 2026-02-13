@@ -1,5 +1,5 @@
 export interface SFUInterface {
-  videoRef: React.RefObject<HTMLVideoElement|null>;
+  // videoRef: React.RefObject<HTMLVideoElement|null>;
   streamRef: React.RefObject<MediaStream>,
   username: string;
 }

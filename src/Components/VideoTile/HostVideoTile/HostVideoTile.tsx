@@ -1,25 +1,34 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { mediaState } from '../../../types/redux-state-types';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../redux/states/store';
 
 
 interface HostVideoTileProps {
-    videoRef: React.RefObject<HTMLVideoElement | null>,
-    height: number,
-    width: number,
+    // videoRef: React.RefObject<HTMLVideoElement | null>,
+    height: string,
+    width: string,
     username: string,
     remoteUser: number,
     avatarColor: string,
+    streamRef: React.RefObject<MediaStream>,
+    isScreenActive: boolean
 }
 
-export default function HostVideoTile({avatarColor, height, width, videoRef, username, remoteUser}:HostVideoTileProps) {
+export default function HostVideoTile({ avatarColor, height, width, streamRef, username, remoteUser, isScreenActive}:HostVideoTileProps) {
   const mediaControl: mediaState = useSelector((state: RootState) => state.media);
-  return (
-     <div className='tile' style={{ width: `${remoteUser == 0 ? "55%" : `${width}px`}`, 
-          height: `${remoteUser == 0 ? "90%" : `${height}px`}` }}>
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+      if (localVideoRef.current && streamRef) {
+          localVideoRef.current.srcObject = streamRef.current;
+      }
+  }, [streamRef]);
+
+return (
+     <div className='tile' style={{ width: `${remoteUser == 0 && !isScreenActive  ? "55%" : width}`, 
+          height: `${remoteUser == 0   && !isScreenActive ? "90%" : height}` }}>
       
-      <video ref={videoRef} muted={true} autoPlay playsInline className="video-feed" 
+      <video ref={localVideoRef} muted={true} autoPlay playsInline className="video-feed" 
              style={{display: `${mediaControl.camera ? "block" : "none"}`}}/>
       {
         !mediaControl.camera &&

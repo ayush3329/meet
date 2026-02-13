@@ -20,7 +20,7 @@ const useSocket = ({url, stream, mic,setTranscriptionData, isSfuConnectionReady,
     const [isConnected, setIsConnected] = useState(false);
 
     useEffect(() => {
-        if (!stream || !isSfuConnectionReady) return;
+        if (!stream || !isSfuConnectionReady || !url) return;
 
         const aiSocket = new WebSocket(url);
         aiSocket.binaryType = 'arraybuffer';
