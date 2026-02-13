@@ -22,7 +22,7 @@ export default function MeetingPannel({streamRef, username}: SFUInterface) {
 
   const transcriptionServerURL = "";
   // const transcriptionServerURL = "wss://2851-203-190-154-62.ngrok-free.app/ws";
-  const sfuServerURL = "http://127.0.0.1:3000";
+  const sfuServerURL = "http://75.101.220.161:3000";
   
   // Refs
   const deviceRef = useRef(new Device());
