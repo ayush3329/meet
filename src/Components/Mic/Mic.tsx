@@ -5,17 +5,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { turnOffMic, turnOnMic } from '../../redux/states/media-controls/mediaControlSlice';
 import { CiMicrophoneOff, CiMicrophoneOn } from 'react-icons/ci';
 
-const Mic = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement | null>, streamRef: React.RefObject<MediaStream>}) => {
+const Mic = ({streamRef}: {streamRef: React.RefObject<MediaStream>}) => {
     
     const dispatch = useDispatch<AppDispatch>()
     const mediaControl: mediaState = useSelector((state: RootState)=> state.media);
 
-    const ensureStreamLinked = ()=>{
-        if(videoRef.current && videoRef.current.srcObject !== streamRef.current){
-            videoRef.current.srcObject = streamRef.current;
-        }
-    }
-    
     const toggleMic = async()=>{
       
         if(mediaControl.mic){
@@ -39,9 +33,6 @@ const Mic = ({videoRef, streamRef}: {videoRef: React.RefObject<HTMLVideoElement 
         }    
     }
 
-    useEffect(()=>{
-        if(mediaControl.mic) ensureStreamLinked();
-    }, [mediaControl.mic])
 
 
     return (

@@ -10,7 +10,6 @@ interface TasksProps {
 }
 
 export default function Tasks({toggleSidebar, TasksSection, TasksData}: TasksProps) {
-    console.log("TasksData ", TasksData)
     return (
      <div className="sidebar-panel" style={{width: TasksSection ? "20%" : "0px", opacity: 1, border: TasksSection ? "1px solid #e0e0e0" : ""}}>
         
