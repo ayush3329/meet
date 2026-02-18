@@ -61,7 +61,7 @@ export default function MeetingPannel({streamRef, username}: SFUInterface) {
   const [isConnectionReady, setIsConnectionReady] = useState(false);
   const [questionsContex, setQuestionsContext] = useState<string>("");
   const [sideBar, setSideBar] = useState<'chat' | 'transcription' | 'tasks' | 'suggested question' | 'none'>('none');
-  const [isMeetingHost, setIsMeetingHost] = useState(false);
+  const [_isMeetingHost, setIsMeetingHost] = useState(false);
   
   const [transcriptionData, setTranscriptionData] = useState<{username: string, data: string, color: string}[]>([
     
@@ -426,7 +426,7 @@ export default function MeetingPannel({streamRef, username}: SFUInterface) {
     });
   };
 
-  const consumerScreenStream = async(producerId: string, socketId: string, username: string, kind: string, streamType: string)=>{
+  const consumerScreenStream = async(producerId: string, _socketId: string, _username: string, kind: string, streamType: string)=>{
      
     const { rtpCapabilities } = deviceRef.current;
 
@@ -747,7 +747,7 @@ export default function MeetingPannel({streamRef, username}: SFUInterface) {
         }
 
         
-        <Chat toggleSidebar={setSideBar} chatSection={sideBar === "chat"}/>
+        <Chat toggleSidebar={setSideBar} chatSection={sideBar === "chat"} socketRef={socketRef} username={username || ""}/>
         <Transcription toggleSidebar={setSideBar} transcriptionSection={sideBar === "transcription"}
           transcriptionData={transcriptionData}
         />
