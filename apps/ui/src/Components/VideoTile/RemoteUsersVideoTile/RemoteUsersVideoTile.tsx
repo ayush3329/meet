@@ -13,7 +13,7 @@ interface RemoteUsersVideoTileProps {
   user: RemotePeer
 }
 
-const RemoteUsersVideoTile = ({user, videoPaused, avatarColor, videostream, audioStream, username, height, width, audioPaused }: RemoteUsersVideoTileProps) => {
+const RemoteUsersVideoTile = ({ user: _user, videoPaused, avatarColor, videostream, audioStream, username, height, width, audioPaused }: RemoteUsersVideoTileProps) => {
     const videoRef = useRef<HTMLVideoElement>(null);
     const audioRef = useRef<HTMLAudioElement>(null);
 

@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import './JOCR.css';
-import { Video, Keyboard, Link as LinkIcon, Plus, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Video, Keyboard, ChevronLeft, ChevronRight } from 'lucide-react';
 import datopicLogo from "../../assets/images/datopiclogo.png"; 
 import { useNavigate } from 'react-router-dom';
 import { customAlphabet } from 'nanoid';

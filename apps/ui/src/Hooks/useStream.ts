@@ -1,27 +1,24 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import io from 'socket.io-client';
+import io, { type Socket } from 'socket.io-client';
 
 const useStream = (url: string) => {
-
-  const socketRef = useRef(null);
+  const socketRef = useRef<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
-    // 'transports' ensures we use WebSocket first, avoiding polling issues
+    if (!url) return;
     const socketIo = io(url, {
-      transports: ['websocket'], 
+      transports: ['websocket'],
       reconnectionAttempts: 5,
     });
 
     socketRef.current = socketIo;
 
     socketIo.on('connect', () => {
-      console.log('Socket Connected:', socketIo.id);
       setIsConnected(true);
     });
 
     socketIo.on('disconnect', () => {
-      console.log('Socket Disconnected');
       setIsConnected(false);
     });
 
@@ -31,28 +28,25 @@ const useStream = (url: string) => {
 
     return () => {
       socketIo.disconnect();
+      socketRef.current = null;
     };
   }, [url]);
 
-  const emit = useCallback((eventName, data) => {
-    if (socketRef.current && socketRef.current.connected) {
-      socketRef.current.emit(eventName, data);
+  const emit = useCallback((eventName: string, data?: unknown) => {
+    const s = socketRef.current;
+    if (s?.connected) {
+      s.emit(eventName, data);
     } else {
       console.warn(`Cannot emit "${eventName}": Socket not connected.`);
     }
   }, []);
 
-  /**
-   * Wrapper to listen to events
-   * Returns a cleanup function to remove the listener automatically
-   */
-  const on = useCallback((eventName, callback) => {
-    if (socketRef.current) {
-      socketRef.current.on(eventName, callback);
-      
-      // Return a cleanup function for useEffects in components
+  const on = useCallback((eventName: string, callback: (...args: unknown[]) => void) => {
+    const s = socketRef.current;
+    if (s) {
+      s.on(eventName, callback);
       return () => {
-        if(socketRef.current) socketRef.current.off(eventName, callback);
+        if (socketRef.current) socketRef.current.off(eventName, callback);
       };
     }
   }, []);

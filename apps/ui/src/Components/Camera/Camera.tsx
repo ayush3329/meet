@@ -3,7 +3,6 @@ import { RootState, AppDispatch } from '../../redux/states/store';
 import { mediaState } from '../../types/redux-state-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { turnOffCamera, turnOnCamera } from '../../redux/states/media-controls/mediaControlSlice';
-import { useEffect } from 'react';
 import { video_config } from '../../utility/configs';
 
 const Camera = ({streamRef}: { streamRef: React.RefObject<MediaStream>}) => {

@@ -13,7 +13,7 @@ export default function MeetLoginPage() {
   
 
   // apis
-  const [signIn, {data, isLoading, isSuccess, isError, error}] = useLazySignInQuery();
+  const [signIn, { data, isLoading, isSuccess }] = useLazySignInQuery();
 
   
   const [username, setUsername] = useState('');

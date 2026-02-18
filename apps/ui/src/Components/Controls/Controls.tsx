@@ -12,7 +12,7 @@ import { FaTasks } from 'react-icons/fa';
 
 
 interface ControlsProps {
-  socketRef: any,
+  socketRef: React.RefObject<import('socket.io-client').Socket | null>,
   roomId: string,
   streamRef: React.RefObject<MediaStream>,
   screenStreamRef: React.RefObject<MediaStream>
@@ -24,20 +24,20 @@ interface ControlsProps {
 const Controls = ({roomId, setSideBar, screenStreamRef, streamRef, socketRef, isScreenActive, setIsScreenActive}: ControlsProps) => {
     const nav = useNavigate();
 
-    const removeScreenStreams = ()=>{
+    // const removeScreenStreams = ()=>{
 
-      if(screenStreamRef.current.getVideoTracks().length > 0){
-        console.log("Video Track exist")
-        screenStreamRef.current.removeTrack(screenStreamRef.current.getVideoTracks()[0]);
-      }
-      if(screenStreamRef.current.getAudioTracks().length > 0){
-        console.log("Audio Track exist")
-        screenStreamRef.current.removeTrack(screenStreamRef.current.getAudioTracks()[0]);
-      }
+    //   if(screenStreamRef.current.getVideoTracks().length > 0){
+    //     console.log("Video Track exist")
+    //     screenStreamRef.current.removeTrack(screenStreamRef.current.getVideoTracks()[0]);
+    //   }
+    //   if(screenStreamRef.current.getAudioTracks().length > 0){
+    //     console.log("Audio Track exist")
+    //     screenStreamRef.current.removeTrack(screenStreamRef.current.getAudioTracks()[0]);
+    //   }
 
-      console.log("video Ended ", screenStreamRef.current.getVideoTracks().length)
-      console.log("Audio Ended ", screenStreamRef.current.getVideoTracks().length)
-    }
+    //   console.log("video Ended ", screenStreamRef.current.getVideoTracks().length)
+    //   console.log("Audio Ended ", screenStreamRef.current.getVideoTracks().length)
+    // }
     
     const getScreenAccess = async()=>{
       
