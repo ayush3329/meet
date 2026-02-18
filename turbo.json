@@ -8,6 +8,14 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "serve": {
+      "cache": false,
+      "persistent": true
+    },
+    "preview": {
+      "cache": false,
+      "persistent": true
     }
   }
 }

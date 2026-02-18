@@ -6,7 +6,8 @@
   "scripts": {
     "start": "tsx src/server.ts",
     "dev": "nodemon --exec tsx src/server.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "serve": "tsx src/server.ts"
   },
   "dependencies": {
     "express": "^5.2.1",

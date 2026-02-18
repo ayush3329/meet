@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
+    "start": "npm run build && turbo run serve",
+    "serve": "turbo run serve",
+    "preview": "turbo run preview --filter=ui",
     "dev:server": "turbo run dev --filter=server",
     "dev:ui": "turbo run dev --filter=ui"
   },
