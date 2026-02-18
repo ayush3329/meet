@@ -1,22 +1,15 @@
 {
-  "name": "sfu-server",
-  "version": "1.0.0",
-  "main": "./src/server.ts",
+  "name": "dtp-hospital-videoconferencing",
+  "private": true,
+  "workspaces": ["apps/*"],
   "scripts": {
-    "dev": "nodemon ./dest/server.js"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "dependencies": {
-    "express": "^5.2.1",
-    "mediasoup": "^3.19.14",
-    "nodemon": "^3.1.11",
-    "socket.io": "^4.8.3"
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "dev:server": "turbo run dev --filter=server",
+    "dev:ui": "turbo run dev --filter=ui"
   },
   "devDependencies": {
-    "@types/express": "^5.0.6",
-    "@types/node": "^25.0.8"
-  }
+    "turbo": "^2.3.0"
+  },
+  "packageManager": "npm@10.2.0"
 }

@@ -1,2 +1,7 @@
 node_modules
+.turbo
 dest/*
+*.log
+.env
+.env.local
+.env.*.local
