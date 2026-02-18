@@ -295,6 +295,17 @@ io.on('connection', (socket) => {
             callback(producerList);
         });
 
+        // --- Chat: broadcast message to room ---
+        socket.on('chat-message', ({ text }: { text: string }) => {
+            if (!text || typeof text !== 'string') return;
+            const payload = {
+                text: text.trim(),
+                username: peer.name,
+                socketId: socket.id,
+            };
+            io.to(roomId).emit('chat-message', payload);
+        });
+
         // --- EVENT 12: Disconnect ---
         socket.on('disconnect', () => {
             console.log(`Disconnecting: ${username}`);
